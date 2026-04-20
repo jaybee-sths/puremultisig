@@ -1,0 +1,61 @@
+# PureMultisig — deterministic build configuration.
+# Every setting in [profile.default] below is load-bearing for invariant I4
+# (reproducible bytecode). Do not relax any of them without a version bump in
+# spec/v1.md.
+
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+
+# I4: pin solc to an exact patch. Pragma fixes the compile floor; this fixes
+# the actual compiler version used for release builds.
+solc = "0.8.26"
+
+# I4: deterministic optimizer. Changing either value changes runtime bytecode.
+optimizer = true
+optimizer_runs = 200
+
+# I4: disable via_ir. Pipeline choice is a bytecode-determining input.
+via_ir = false
+
+# I4 critical: strip the IPFS/Swarm hash embedded in the CBOR metadata trailer.
+# That hash covers paths + settings, so identical sources produce different
+# trailers across machines unless it is suppressed. The CBOR block still
+# records solc version / settings, which is what source verification needs.
+bytecode_hash = "none"
+
+# Spec §5.3: EIP-6780 semantics are a protocol assumption. Cancun is the
+# minimum evm version that provides them.
+evm_version = "cancun"
+
+[fuzz]
+runs = 1000
+max_test_rejects = 65536
+
+[invariant]
+runs = 256
+depth = 50
+fail_on_revert = true
+
+# CI profile. All build-determining settings inherit from [profile.default]
+# unchanged — that inheritance is precisely what makes the reproducibility job
+# meaningful. CI-only tuning (verbosity, etc.) can be added here without
+# touching the build surface.
+[profile.ci]
+verbosity = 2
+
+# Formatter settings pinned to current defaults so `forge fmt --check` does
+# not drift across foundry releases. Changing any of these is a repo-wide
+# diff event and should be a deliberate commit.
+[fmt]
+line_length = 120
+tab_width = 4
+bracket_spacing = true
+int_types = "long"
+multiline_func_header = "all"
+quote_style = "double"
+number_underscore = "preserve"
+wrap_comments = false

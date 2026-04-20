@@ -1,0 +1,24 @@
+# Foundry
+out/
+cache/
+broadcast/
+!broadcast/*/dry-run/
+
+# Dependencies
+lib/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Coverage
+lcov.info
+coverage/
