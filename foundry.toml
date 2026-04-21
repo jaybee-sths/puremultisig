@@ -4,8 +4,12 @@
 # spec/v1.md.
 
 [profile.default]
+# 🔒 FROZEN core 전용 프로파일. src/ + test/core/만 빌드·실행.
+# 재현빌드(I4) 보장은 이 프로파일의 결정 요소(solc / optimizer_runs / via_ir /
+# bytecode_hash / evm_version)가 고정돼 있다는 것에 의존한다. 이 값들을
+# 변경하는 것은 spec 패치와 같은 수준의 이벤트다 — `CLAUDE.md §4.1` 참조.
 src = "src"
-test = "test"
+test = "test/core"
 script = "script"
 out = "out"
 libs = ["lib"]
@@ -46,6 +50,40 @@ fail_on_revert = true
 # touching the build surface.
 [profile.ci]
 verbosity = 2
+
+# 🟢 Extensions-only profile. extensions/ 단독 개발·테스트용.
+# core(src/)를 수정하지 않으면서 확장 코드를 빌드·검증할 때 사용한다.
+# solc·evm_version은 core와 동일하게 고정 — 확장과 core가 같은 EVM 타겟을
+# 공유해야 e2e 테스트가 의미 있기 때문. optimizer 설정은 재현빌드 대상이
+# 아니므로 default와 다를 수 있지만, 현재는 일관성을 위해 동일하게 둔다.
+[profile.ext]
+src = "extensions"
+test = "test/extensions"
+script = "script/extensions"
+out = "out"
+libs = ["lib"]
+solc = "0.8.26"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+evm_version = "cancun"
+
+# 🔧 e2e 프로파일. core + extensions 전부 컴파일, 모든 테스트 실행.
+# `test` 디렉토리를 루트로 잡으면 test/core/와 test/extensions/ 양쪽을
+# 모두 스캔하므로 cross-boundary 통합 테스트를 여기서 돌린다.
+# src는 core만 지정하지만, 테스트가 extensions/를 import하면 transitive
+# compile로 따라붙는다 — 별도 소스 경로 합치기 설정은 필요 없다.
+[profile.all]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+solc = "0.8.26"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+evm_version = "cancun"
 
 # Formatter settings pinned to current defaults so `forge fmt --check` does
 # not drift across foundry releases. Changing any of these is a repo-wide

@@ -1,0 +1,101 @@
+name: CI — core
+
+# 🔒 FROZEN 영역 전용 워크플로.
+# src/, spec/v1.md, foundry.toml의 core 결정 요소, test/core/ 변경 시에만 실행.
+# extensions/ 변경에는 반응하지 않음 — core가 안 바뀌었다면 재현빌드 해시는
+# 영원히 동일해야 한다는 것이 CI 수준에서 보장된다.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'spec/v1.md'
+      - 'foundry.toml'
+      - 'test/core/**'
+      - 'test/helpers/**'
+      - 'remappings.txt'
+      - '.github/workflows/ci-core.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'spec/v1.md'
+      - 'foundry.toml'
+      - 'test/core/**'
+      - 'test/helpers/**'
+      - 'remappings.txt'
+      - '.github/workflows/ci-core.yml'
+
+env:
+  FOUNDRY_PROFILE: ci
+
+jobs:
+  build-and-test:
+    name: Build & test (core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Show forge version
+        run: forge --version
+
+      - name: Check formatting (src/)
+        run: forge fmt --check src/
+
+      - name: Build
+        run: forge build --sizes
+
+      - name: Test (core only)
+        run: forge test -vvv
+
+  reproducibility:
+    name: Deterministic build (core bytecode)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Install jq
+        run: sudo apt-get update && sudo apt-get install -y jq
+
+      # 아티팩트 JSON은 `out/<file>.sol/<Contract>.json` 경로에 떨어지기 때문에
+      # 단순 path glob(`*/src/*`)로는 core 컨트랙트를 걸러낼 수 없다.
+      # 대신 각 아티팩트의 `metadata.settings.compilationTarget` 키가 `src/`로
+      # 시작하는지를 보고 core 소스 전용인지 판정한다.
+      - name: First build hash
+        run: |
+          forge clean
+          forge build
+          find out -name '*.json' -type f | sort | while read -r f; do
+            src=$(jq -r '.metadata.settings.compilationTarget | keys[0] // empty' "$f" 2>/dev/null)
+            if [[ "$src" == src/* ]]; then
+              jq -r '.bytecode.object' "$f"
+            fi
+          done | sha256sum > /tmp/build1.sum
+          cat /tmp/build1.sum
+
+      - name: Second build hash
+        run: |
+          forge clean
+          forge build
+          find out -name '*.json' -type f | sort | while read -r f; do
+            src=$(jq -r '.metadata.settings.compilationTarget | keys[0] // empty' "$f" 2>/dev/null)
+            if [[ "$src" == src/* ]]; then
+              jq -r '.bytecode.object' "$f"
+            fi
+          done | sha256sum > /tmp/build2.sum
+          cat /tmp/build2.sum
+
+      - name: Verify determinism
+        run: |
+          diff /tmp/build1.sum /tmp/build2.sum \
+            || (echo "BUILD NOT DETERMINISTIC - bytecode.object hash changed between runs"; exit 1)

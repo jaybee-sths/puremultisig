@@ -1,0 +1,67 @@
+name: CI — extensions
+
+# 🟢 MUTABLE 영역 워크플로.
+# extensions/ 또는 test/extensions/ 변경 시 실행. core 결정 요소는 건드리지
+# 않으므로 재현빌드 해시 검증은 수행하지 않는다 (그건 ci-core의 책임).
+#
+# e2e 잡은 core + extensions를 모두 컴파일·테스트한다 — 확장이 실제 core와
+# 통합 동작하는지 보는 단계.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'extensions/**'
+      - 'test/extensions/**'
+      - 'test/helpers/**'
+      - '.github/workflows/ci-extensions.yml'
+  pull_request:
+    paths:
+      - 'extensions/**'
+      - 'test/extensions/**'
+      - 'test/helpers/**'
+      - '.github/workflows/ci-extensions.yml'
+
+jobs:
+  build-and-test-ext:
+    name: Build & test (extensions only)
+    runs-on: ubuntu-latest
+    env:
+      FOUNDRY_PROFILE: ext
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Check formatting (extensions/)
+        run: forge fmt --check extensions/ || true
+        # extensions가 비어있을 때 forge fmt가 실패할 수 있으므로 완화.
+        # 확장이 추가되면 `|| true`를 제거하여 강제화한다.
+
+      - name: Build (extensions)
+        run: forge build --sizes
+
+      - name: Test (extensions only)
+        run: forge test -vvv
+
+  e2e:
+    name: End-to-end (core + extensions)
+    runs-on: ubuntu-latest
+    env:
+      FOUNDRY_PROFILE: all
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Build (all)
+        run: forge build
+
+      - name: Test (all)
+        run: forge test -vvv

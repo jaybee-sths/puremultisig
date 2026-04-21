@@ -100,13 +100,18 @@ forge test -vvv
 
 ### Reproducible build verification
 
-CI runs two clean builds back-to-back and fails if the SHA-256 of deployed bytecode across contracts differs between runs. You can run the check locally:
+CI runs two clean builds back-to-back and fails if the SHA-256 of deployed bytecode across core contracts differs between runs. Foundry emits artifacts under `out/<file>.sol/<Contract>.json` (the source directory is not part of the path), so core-only filtering is done via each artifact's `metadata.settings.compilationTarget`. You can run the check locally:
 
 ```bash
-forge clean && forge build
-find out -name '*.json' -path '*/src/*' | sort | xargs -I{} jq -r '.bytecode.object' {} | sha256sum
-forge clean && forge build
-find out -name '*.json' -path '*/src/*' | sort | xargs -I{} jq -r '.bytecode.object' {} | sha256sum
+hash_core_build() {
+  find out -name '*.json' -type f | sort | while read -r f; do
+    src=$(jq -r '.metadata.settings.compilationTarget | keys[0] // empty' "$f" 2>/dev/null)
+    [[ "$src" == src/* ]] && jq -r '.bytecode.object' "$f"
+  done | sha256sum
+}
+
+forge clean && forge build && hash_core_build
+forge clean && forge build && hash_core_build
 # Two hashes must match.
 ```
 
