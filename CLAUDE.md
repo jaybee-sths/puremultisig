@@ -303,5 +303,6 @@ core 재현빌드 job은 **extensions 변경 때 돌지 않는다** → core가 
 - 무엇을 만드는가 → `spec/v1.md` (frozen)
 - 왜 그렇게 결정했는가 → `docs/handoff-notes.md`
 - 이 위에 뭘 더 얹을 수 있는가 → `docs/extension-insights.md`
+- 구체 사용 사례·플레이북 → `docs/scenarios/`
 - 어떻게 개발할 것인가 → **본 문서 (CLAUDE.md)**
 - 빌드·테스트 → `README.md`의 "Build and test" 섹션
