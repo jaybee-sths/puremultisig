@@ -10,7 +10,9 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'interfaces/**'
       - 'spec/v1.md'
+      - 'spec/interfaces.md'
       - 'foundry.toml'
       - 'test/core/**'
       - 'test/helpers/**'
@@ -19,7 +21,9 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'interfaces/**'
       - 'spec/v1.md'
+      - 'spec/interfaces.md'
       - 'foundry.toml'
       - 'test/core/**'
       - 'test/helpers/**'

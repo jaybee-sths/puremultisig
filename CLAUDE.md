@@ -17,9 +17,9 @@
 
 | 영역 | 디렉토리 | 변경 가능성 | 셀프 게이트 |
 |------|----------|-------------|-------------|
-| 🔒 **FROZEN** | `src/`, `spec/v1.md`, `test/core/Invariants.t.sol`, `foundry.toml`의 core 결정요소 | CVE 또는 EVM 사양 변경 대응 시에만 | §8 FROZEN 변경 체크리스트 전부 통과 + 별도 커밋 |
-| 🟢 **MUTABLE** | `extensions/`, `test/extensions/`, `spec/extensions/`, `docs/extensions/`, `script/extensions/` | 일반 개발 | 일반 커밋 |
-| 🔧 **SHARED** | `test/helpers/`, `docs/` (루트 문서), `script/DeployCore.s.sol` | 변경은 자유지만 영향 범위 확인 | 일반 커밋 |
+| 🔒 **FROZEN** | `src/`, `interfaces/`, `spec/v1.md`, `spec/interfaces.md`, `test/core/Invariants.t.sol`, `test/core/StructuralCompatibility.t.sol`, `foundry.toml`의 core 결정요소 | CVE 또는 EVM 사양 변경 대응 시에만 | §8 FROZEN 변경 체크리스트 전부 통과 + 별도 커밋 |
+| 🟢 **MUTABLE** | `extensions/`, `families/`, `test/extensions/`, `test/families/`, `spec/extensions/`, `docs/extensions/`, `script/extensions/` | 일반 개발 | 일반 커밋 |
+| 🔧 **SHARED** | `test/helpers/`, `docs/` (루트 문서·scenarios), `script/DeployCore.s.sol` | 변경은 자유지만 영향 범위 확인 | 일반 커밋 |
 
 **판단 기준**: S1–S6 또는 I1–I6 불변식을 건드리면 FROZEN. 안 건드리면 MUTABLE.
 
@@ -33,7 +33,7 @@
 
 ```
 puremultisig/
-├── src/                          🔒 FROZEN (v1 스펙 구현)
+├── src/                          🔒 FROZEN (v1 ephemeral 가족 구현)
 │   ├── EphemeralMultisigSpend.sol
 │   ├── MultisigFactory.sol
 │   ├── BundlerHelper.sol
@@ -41,6 +41,15 @@ puremultisig/
 │       ├── IERC20Minimal.sol
 │       ├── MerkleProofLib.sol
 │       └── SigLib.sol
+│
+├── interfaces/                   🔒 FROZEN (가족 공통 인터페이스)
+│   ├── IMultisigVaultCommon.sol
+│   ├── IEphemeralMultisigVault.sol  ← v1 사후 매칭 (구조적 타이핑)
+│   └── IFlexMultisigVault.sol        ← v2 flex (구현 예정)
+│
+├── families/                     🟢 멀티시그 가족 구현 (v2+)
+│   └── flex/                     ← 예정
+│       └── FlexibleMultisigSpend.sol
 │
 ├── extensions/                   🟢 활발히 개발
 │   ├── adapters/                 # TO = 컨트랙트 (post-hook)
@@ -273,6 +282,8 @@ core 재현빌드 job은 **extensions 변경 때 돌지 않는다** → core가 
 | 두 번째 번들러 (DepositBundler) | ETH 선입금 UX 제거, PermitBundler의 ETH 쌍 | ✅ v0.1.0 완료 (6 tests). `extensions/bundlers/deposit-bundler/` |
 | 세 번째 번들러 (FlushBundler) | 어댑터 3종 ERC20 2단계 문제 원자화 (IFlushable 범용 호환) | ✅ v0.1.0 완료 (5 tests). `extensions/bundlers/flush-bundler/` |
 | 네 번째 번들러 (PermitFlushBundler) | permit + 입금 + 릴리스 + flush 5단계 원자화. P2P 시나리오 Model 2 전용 | ✅ v0.1.0 완료 (8 tests). `extensions/bundlers/permit-flush-bundler/` |
+| 가족 인터페이스 추출 (interfaces/) | 공통 getter + 가족별 spend 시그니처. v1 재현빌드 해시 완전 보존 확인 | ✅ `interfaces/` + `spec/interfaces.md` + 4 tests. 해시 `673b4bb2...` 불변 |
+| v2 flex 가족 구현 (families/flex/) | Bitcoin P2SH 스타일 flex-destination 볼트 | ❌ 미착수 (인터페이스만 스펙 고정) |
 | `DeployCore.s.sol` 리네임 | BundlerHelper 배포 스크립트 명확화 | ✅ 완료 (컨트랙트명도 `DeployCore`로) |
 
 ### 다음 실행 순서 (권장)
@@ -301,7 +312,8 @@ core 재현빌드 job은 **extensions 변경 때 돌지 않는다** → core가 
 
 ## 12. 빠른 참조
 
-- 무엇을 만드는가 → `spec/v1.md` (frozen)
+- 무엇을 만드는가 → `spec/v1.md` (v1 ephemeral, frozen)
+- 가족 간 공통 계약 → `spec/interfaces.md` (interfaces 가족, frozen)
 - 왜 그렇게 결정했는가 → `docs/handoff-notes.md`
 - 이 위에 뭘 더 얹을 수 있는가 → `docs/extension-insights.md`
 - 구체 사용 사례·플레이북 → `docs/scenarios/`

@@ -14,8 +14,11 @@ set -euo pipefail
 
 FROZEN_PATTERNS=(
     '^src/'
+    '^interfaces/'
     '^spec/v1\.md$'
+    '^spec/interfaces\.md$'
     '^test/core/Invariants\.t\.sol$'
+    '^test/core/StructuralCompatibility\.t\.sol$'
     '^foundry\.toml$'
     '^\.github/workflows/ci-core\.yml$'
 )
