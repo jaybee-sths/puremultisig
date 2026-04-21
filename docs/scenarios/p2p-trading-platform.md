@@ -1,8 +1,10 @@
 # 시나리오 — P2P 거래 플랫폼
 
-> 비트코인 기반 P2P 거래 플랫폼(LocalBitcoins / Paxful 스타일)이 이더리움 ERC20·ETH 거래로 확장하면서 PureMultisig + 확장 6종을 수수료 운영 수익 모델의 기반으로 사용하는 사례.
+> 비트코인 기반 P2P 거래 플랫폼(LocalBitcoins / Paxful 스타일)이 이더리움 ERC20·ETH 거래로 확장하면서 PureMultisig + 확장 7종을 수수료 운영 수익 모델의 기반으로 사용하는 사례.
 >
-> 본 문서는 "이 플랫폼을 지금 만들 수 있는가"의 실무 점검표이자, Model 1(transfer) ↔ Model 2(permit) 상호운용을 위해 **추가 필요한 확장**(현재 gap)을 명시한다.
+> 본 문서는 "이 플랫폼을 지금 만들 수 있는가"의 실무 점검표이자, Model 1(transfer) ↔ Model 2(permit) 상호운용을 위한 확장 구성 가이드.
+>
+> **업데이트 (2026-04-21)**: 본 문서가 제기한 `PermitFlushBundler` gap이 구현 완료(§8) → Model 1과 Model 2가 **동등하게 운영 가능**.
 
 ## 목차
 
@@ -13,7 +15,7 @@
 5. Phase 3 — 법정화폐 결제 (오프체인)
 6. Phase 4 — 릴리스 실행
 7. 분쟁·환불 경로의 구조적 한계
-8. Model 2 상호운용을 위한 gap: `PermitFlushBundler`
+8. Model 2 상호운용: `PermitFlushBundler` 구현 (v0.1.0)
 9. 플랫폼 운영 체크리스트
 10. 결론 및 다음 단계
 
@@ -59,7 +61,7 @@ flowchart TB
     subgraph phase2["Phase 2 — 판매자 입금"]
         direction LR
         M1["Model 1 — transfer<br/>(B가 실제 잠금)"]
-        M2["Model 2 — permit<br/>(B가 서명만, gap 있음)"]
+        M2["Model 2 — permit<br/>(B가 서명만)"]
     end
 
     subgraph phase3["Phase 3 — 오프라인 법정화폐 결제"]
@@ -125,7 +127,7 @@ initCode = factory.computeInitCode(
 // Model 1 경로: FlushBundler가 CREATE2 실행
 predictedForFlush  = predictAddress(flushBundler, salt, initCode)
 
-// Model 2 경로: PermitFlushBundler가 실행 (§8 — 현재 미구현)
+// Model 2 경로: PermitFlushBundler가 실행
 predictedForPermit = predictAddress(permitFlushBundler, salt, initCode)
 ```
 
@@ -163,7 +165,7 @@ sequenceDiagram
 - 플랫폼 인덱서가 `USDC.Transfer(_, predictedForFlush, _)` 이벤트 구독으로 감지.
 - B가 입금 후 마음 바꿔도 자금 회수 불가 — 릴리스 인텐트 또는 별도 환불 인텐트(= 다른 CREATE2 주소)에 해당하는 서명 수집이 선행돼야 함.
 
-### 4.2 Model 2 — permit (고급 UX, **현재 구현 gap**)
+### 4.2 Model 2 — permit (고급 UX, `PermitFlushBundler` v0.1.0로 지원)
 
 ```mermaid
 sequenceDiagram
@@ -320,22 +322,16 @@ PureMultisig의 single-intent 모델은 **분쟁 없는 단방향 릴리스**에
 
 ---
 
-## 8. Model 2 상호운용을 위한 gap: `PermitFlushBundler`
+## 8. Model 2 상호운용: `PermitFlushBundler` v0.1.0
 
-### 8.1 현재 번들러로는 불가능한 조합
+> **구현 완료 (2026-04-21)**. 본 문서가 제기한 gap이 해당 번들러로 채워짐.
+> 파일: `extensions/bundlers/permit-flush-bundler/PermitFlushBundler.sol`
+> 스펙: `spec/extensions/permit-flush-bundler-v1.md`
+> 설계 근거: `docs/extensions/permit-flush-bundler-rationale.md`
 
-```
-사용자 플로우 (Model 2):
-  B signs permit(spender=???, value=1010)
-  → ???가 permit 소비 + transferFrom(B, vault) + deploy vault + spend + flush(fixedSplitter)
-```
+### 8.1 수행 범위
 
-| 번들러 | 수행 범위 | Model 2 + FixedSplitter? |
-|--------|-----------|--------------------------|
-| PermitBundler | permit + transferFrom + deploy + spend | ❌ flush 단계 부재 → FixedSplitter가 자산 보유한 채 정지 |
-| FlushBundler | deploy + spend + flush | ❌ 사전 펀딩 전제, permit 미사용 |
-
-### 8.2 필요한 번들러: `PermitFlushBundler`
+`permit → transferFrom → deploy → spend → flush` 5단계를 한 트랜잭션에 원자적으로 실행:
 
 ```solidity
 function permitDeployAndSpendThenFlush(
@@ -345,38 +341,47 @@ function permitDeployAndSpendThenFlush(
     bytes[] calldata sigs,
     bytes32[][] calldata proofs,
     address adapter
-) external returns (address vault) {
-    IERC20Permit(p.token).permit(p.owner, address(this), p.amount, ...);
-    address predicted = /* CREATE2 공식 */;
-    bool ok = IERC20Permit(p.token).transferFrom(p.owner, predicted, p.amount);
-    if (!ok) revert TransferFromFailed();
-    assembly { vault := create2(...) }
-    if (vault == address(0)) revert DeployFailed();
-    EphemeralMultisigSpend(vault).spend(sigs, proofs);
-    IFlushable(adapter).flush();
-}
+) external returns (address vault);
 ```
 
-**특성 추정**:
-- 라인 수: PermitBundler(~70) + FlushBundler flush 호출(~1) ≈ **100줄**
-- 불변식: B1–B5 (PermitBundler 계열) + B6 strict flush (FlushBundler 계열) = B1–B6 전수 준수
-- 구현 난이도: 낮음 (기존 두 패턴 합성)
-- 테스트: Model 2 + FixedSplitter happy path + 각 실패 경로 → 8~10 tests 예상
+어느 단계든 실패 → tx 전체 revert → **permit nonce까지 롤백** → 사용자는 같은 서명으로 재시도 가능.
 
-### 8.3 단기 우회: Model 2 지원하되 수수료 분리
+### 8.2 번들러 커버리지 매트릭스 (4종 완성 시점)
 
-현재 확장만으로 Model 2를 부분 지원하려면:
+| 입금 \ 후처리 | 어댑터 flush 불필요 | 어댑터 flush 필요 |
+|---------------|----------------------|---------------------|
+| ERC20 permit  | PermitBundler        | **PermitFlushBundler** |
+| ETH msg.value | DepositBundler       | (미구현) DepositFlushBundler |
+| 사전 펀딩     | BundlerHelper (core) | FlushBundler        |
 
-- `PermitBundler` + `TO = A` (수수료 없이 전액 A에게)
-- 플랫폼이 별도 tx로 B에게 수수료 청구 (오프체인 또는 별도 온체인)
+P2P 시나리오의 **Model 1(사전펀딩)** = FlushBundler, **Model 2(permit)** = PermitFlushBundler. 두 모델이 동등한 완성도로 지원됨.
 
-UX는 부분적으로 개선되나 "수수료가 같은 tx에 정산"의 원자성을 상실. 회계상 번거로움 + 분쟁 여지 증가. **권장하지 않음**.
+### 8.3 테스트로 확인된 P2P 시나리오
 
-### 8.4 Gap을 채우지 않을 경우
+`test/extensions/bundlers/PermitFlushBundler.t.sol::test_p2p_scenario_with_FixedSplitter`:
 
-- Model 2를 Platform이 제공할 수 없음
-- Model 1만 제공 시에도 서비스는 온전 — 단, "tx 0회" UX를 자랑하기 어려워짐
-- 경쟁 P2P 플랫폼(permit 기반 UX 확산)이 있다면 경쟁력 열위
+- 판매자 B가 1010 USDC permit 서명
+- 볼트 AMOUNT=1010, TO=FixedSplitter(recipients=[A], amounts=[990], REMAINDER=Platform)
+- 한 tx에서 A가 990, Platform이 20 USDC 수령
+- B의 tx 0회 완결
+- 이벤트 `FixedDistribution(USDC, 1010, 20, tag)` + `Paid(USDC, A, 990, tag)` + `Paid(USDC, Platform, 20, tag)` 발행
+
+### 8.4 Model 1 vs Model 2 번들러 선택 정리
+
+```mermaid
+flowchart TD
+    Start([거래 개설]) --> Q{어느 모델?}
+    Q -->|Model 1<br/>(transfer)| M1[FlushBundler 사용<br/>Path c 사전 펀딩]
+    Q -->|Model 2<br/>(permit)| M2[PermitFlushBundler 사용<br/>permit 서명으로 입금+릴리스 원자화]
+    M1 --> Predict1["predicted = predictAddress(flushBundler, salt, initCode)"]
+    M2 --> Predict2["predicted = predictAddress(permitFlushBundler, salt, initCode)"]
+    Predict1 --> RelM1[deployAndSpendThenFlush]
+    Predict2 --> RelM2[permitDeployAndSpendThenFlush]
+    RelM1 --> Final[A 990 + Platform 20 USDC]
+    RelM2 --> Final
+```
+
+**주의**: 두 번들러의 예측 주소가 **다르다**. 거래 개설 시점에 어느 번들러를 쓸지 확정 → 그 번들러 주소로 예측 → intent 서명. 릴리스 시점에 번들러를 바꾸면 서명 무효가 됨. 플랫폼 UI가 모델을 확정해 B와 A에게 제시해야 함.
 
 ---
 
@@ -386,29 +391,29 @@ UX는 부분적으로 개선되나 "수수료가 같은 tx에 정산"의 원자�
 
 ```mermaid
 flowchart LR
-    subgraph server["플랫폼 서버"]
-        Match[매칭 엔진]
-        PCalc[예측 주소 계산]
-        SigColl[서명 수집 UI]
-        Relay[번들러 릴레이어]
-        Idx[이벤트 인덱서]
-        Wallet[플랫폼 운영 지갑<br/>= 수수료 수령]
-        Arbit[분쟁 중재 UI]
-    end
+  subgraph server["플랫폼 서버"]
+    Match[매칭 엔진]
+    PCalc[예측 주소 계산]
+    SigColl[서명 수집 UI]
+    Relay[번들러 릴레이어]
+    Idx[이벤트 인덱서]
+    Wallet[플랫폼 운영 지갑<br/>= 수수료 수령]
+    Arbit[분쟁 중재 UI]
+  end
 
-    subgraph onchain["온체인"]
-        FS[FixedSplitter 인스턴스<br/>(거래마다 새로)]
-        FB[FlushBundler<br/>PermitFlushBundler]
-        Vault[CREATE2 Vault<br/>(거래마다 새로)]
-    end
+  subgraph onchain["온체인"]
+    FS["FixedSplitter 인스턴스<br/>(거래마다 새로)"]
+    FB["FlushBundler<br/>PermitFlushBundler"]
+    Vault["CREATE2 Vault<br/>(거래마다 새로)"]
+  end
 
-    Match --> PCalc --> SigColl
-    SigColl --> Relay --> FB
-    FB --> Vault --> FS
-    FS -.이벤트.-> Idx
-    Idx -.현황.-> Match
-    Wallet -.수수료.-> Wallet
-    Arbit -.개입 서명.-> SigColl
+  Match --> PCalc --> SigColl
+  SigColl --> Relay --> FB
+  FB --> Vault --> FS
+  FS -.이벤트.-> Idx
+  Idx -.현황.-> Match
+  Wallet -.수수료.-> Wallet
+  Arbit -.개입 서명.-> SigColl
 ```
 
 ### 9.2 온체인 비용 추정
@@ -439,8 +444,7 @@ flowchart LR
 | B의 잔액 이탈 감지 | N/A (자금 잠김) | 플랫폼이 실시간 잔액 모니터링 필수 |
 | A의 미결제 후 법정화폐 취소 | 2-of-3 B+Platform 환불 → 오프체인 처리 | 동일 |
 | 분쟁 해결 비용 | 플랫폼 흡수 | 동일 |
-| 기술적 추가 개발 | 없음 (현 확장 세트 충분) | **PermitFlushBundler 필요** |
-| 구현 현재 가능 여부 | ✅ 즉시 | ⚠️ gap 존재 |
+| 구현 현재 가능 여부 | ✅ FlushBundler v0.1.0 | ✅ PermitFlushBundler v0.1.0 |
 
 ### 9.5 EXPIRES_AT 설계
 
@@ -461,32 +465,28 @@ flowchart LR
 
 ### 10.1 지금 당장 가능한 것
 
-**Model 1 (transfer 기반)은 현재 6개 확장으로 완전 운영 가능**.
+**Model 1 · Model 2 모두 현재 확장 7종으로 완전 운영 가능** (2026-04-21 기준).
 
-필요 컴포넌트:
-- `extensions/adapters/fixed-splitter/FixedSplitter.sol`
-- `extensions/bundlers/flush-bundler/FlushBundler.sol`
+Model 1 (transfer 기반) 컴포넌트:
+- `extensions/adapters/fixed-splitter/FixedSplitter.sol` — 수수료 분배
+- `extensions/bundlers/flush-bundler/FlushBundler.sol` — 원자화 릴리스
 - `core: EphemeralMultisigSpend` / `BundlerHelper` / `PureMultisigFactory`
 
-플랫폼은 이 조합만으로 비트코인 P2P와 동등한 **ERC20 P2P 거래 서비스**를 제공할 수 있다.
+Model 2 (permit 기반) 컴포넌트:
+- `extensions/adapters/fixed-splitter/FixedSplitter.sol` — 동일
+- `extensions/bundlers/permit-flush-bundler/PermitFlushBundler.sol` — permit + 입금 + 릴리스 5단계 원자화
+- core 동일
 
-### 10.2 Model 2 활성화를 위한 필수 작업
+두 모델 모두 **비트코인 P2P 플랫폼과 동등 이상의 ERC20 P2P 거래 서비스** 제공 가능. Model 2는 UX 압도적 우위(판매자 tx 0회).
 
-**`PermitFlushBundler` 구현** — 예상 100줄. 이 확장 하나로:
-- B의 tx 0회 UX 실현
-- 수수료 원자적 정산 유지
-- 기존 FixedSplitter + 서명자 모델 그대로 재사용
-
-rationale 작업 시 docs/extensions/permit-flush-bundler-rationale.md 생성 + spec/extensions/permit-flush-bundler-v1.md 고정. 5-파일 세트 패턴(contract + README + STATUS + spec + rationale) 준수.
-
-### 10.3 중장기 확장 후보 (우선순위 순)
+### 10.2 중장기 확장 후보 (우선순위 순)
 
 1. **L2 배포** (Base / Arbitrum / Optimism) — 거래당 가스를 $1 미만으로 낮춤. 필수.
 2. **4337 Paymaster 통합** — B/A가 ETH를 안 가져도 거래 성사. 모바일 사용자 대상.
 3. **분쟁 중재 DAO** — 플랫폼 단독 중재에서 다자 중재로 확장. 신뢰 분산.
 4. **다자 거래 어댑터** — 한 거래에 3자 이상 개입(예: 거간인, 물류 업자) 시 FixedSplitter의 추가 수령자로 확장.
 
-### 10.4 본 시나리오가 PureMultisig 스펙과 충돌하는 지점
+### 10.3 본 시나리오가 PureMultisig 스펙과 충돌하는 지점
 
 - 분쟁 환불은 구조적으로 PureMultisig 모델 밖 → **플랫폼 비즈니스 로직으로 해결**
 - Model 2는 "자금 실질 잠금"이 없어 엄격한 trust-minimization 요구 시 부적합
