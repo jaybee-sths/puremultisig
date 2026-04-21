@@ -260,13 +260,13 @@ core 재현빌드 job은 **extensions 변경 때 돌지 않는다** → core가 
 | `src/` core 3종 | 🔒 frozen | ✅ 존재, 23 tests 통과 |
 | `test/core/` | 🔒 frozen 테스트 | ✅ 이전 완료 (`EphemeralMultisigSpend.t.sol` / `Integration.t.sol` / `Invariants.t.sol`) |
 | `extensions/` | 🟢 개발 시작 | ✅ 디렉토리 + README 생성 (`adapters/`, `bundlers/`, `periphery/` 서브디렉) |
-| `spec/extensions/` | 확장별 spec | ❌ 미존재 (첫 확장과 함께 생성 예정) |
-| `docs/extensions/` | 확장 why 문서 | ❌ 미존재 (첫 확장과 함께 생성 예정) |
+| `spec/extensions/` | 확장별 spec | ✅ `logging-forwarder-v1.md` 첫 스펙 생성 |
+| `docs/extensions/` | 확장 why 문서 | ✅ `logging-forwarder-rationale.md` 첫 rationale 생성 |
 | `foundry.toml` profile 분리 | `default` / `ext` / `all` | ✅ 3종 프로파일 + `ci` 존재 |
 | CI 이원화 | `ci-core.yml` + `ci-extensions.yml` | ✅ 분리 완료, `ci.yml` 제거 |
 | Git pre-commit 훅 | FROZEN 변경 감지 프롬프트 | ✅ `.githooks/pre-commit` 구현, 활성화는 `git config core.hooksPath .githooks` |
 | PR 템플릿 (self-PR) | §8.2 체크리스트 자동 첨부 | ❌ 미존재 (향후 PR 워크플로 도입 시) |
-| 확장 파일럿 (LoggingForwarder 추천) | 첫 확장 1개 | ❌ 미착수 |
+| 확장 파일럿 (LoggingForwarder) | 첫 확장 1개 | ✅ v0.1.0 완료 (12 ext tests, 2 e2e tests). `extensions/adapters/logging-forwarder/` |
 | `DeployCore.s.sol` 리네임 | BundlerHelper 배포 스크립트 명확화 | ✅ 완료 (컨트랙트명도 `DeployCore`로) |
 
 ### 다음 실행 순서 (권장)

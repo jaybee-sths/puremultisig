@@ -36,10 +36,8 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
 
-      - name: Check formatting (extensions/)
-        run: forge fmt --check extensions/ || true
-        # extensions가 비어있을 때 forge fmt가 실패할 수 있으므로 완화.
-        # 확장이 추가되면 `|| true`를 제거하여 강제화한다.
+      - name: Check formatting (extensions/ and test/extensions/)
+        run: forge fmt --check extensions/ test/extensions/
 
       - name: Build (extensions)
         run: forge build --sizes
