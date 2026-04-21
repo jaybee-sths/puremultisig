@@ -269,6 +269,7 @@ core 재현빌드 job은 **extensions 변경 때 돌지 않는다** → core가 
 | 확장 파일럿 (LoggingForwarder) | 첫 확장 1개 | ✅ v0.1.0 완료 (12 ext tests, 2 e2e tests). `extensions/adapters/logging-forwarder/` |
 | 두 번째 어댑터 (Splitter) | 배열·dust 등 복잡도 확장 검증 | ✅ v0.1.0 완료 (17 tests). `extensions/adapters/splitter/` |
 | 세 번째 어댑터 (FixedSplitter) | 절대값 분배 (Splitter의 자매) | ✅ v0.1.0 완료 (21 tests). `extensions/adapters/fixed-splitter/` |
+| 첫 번들러 (PermitBundler) | ERC20 approve UX 제거, pre-hook 레이아웃 첫 확립 | ✅ v0.1.0 완료 (8 tests). `extensions/bundlers/permit-bundler/` + `test/helpers/ERC20PermitMock.sol` |
 | `DeployCore.s.sol` 리네임 | BundlerHelper 배포 스크립트 명확화 | ✅ 완료 (컨트랙트명도 `DeployCore`로) |
 
 ### 다음 실행 순서 (권장)
