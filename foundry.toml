@@ -65,7 +65,12 @@ libs = ["lib"]
 solc = "0.8.26"
 optimizer = true
 optimizer_runs = 200
-via_ir = false
+# via_ir는 ext 프로파일에서만 true. E2E 테스트가 bundler · vault · adapter
+# 3단을 한 함수에서 조립하다 보면 "stack too deep"에 걸리기 쉬운데, 확장
+# 테스트용 빌드는 재현성 요구사항이 없으므로 viaIR 파이프라인을 켜서 해결한다.
+# 🔒 FROZEN core([profile.default])는 여전히 via_ir=false — 그쪽을 건드리면
+# 바이트코드가 변해 I4를 깬다는 사실이 변하지 않는다.
+via_ir = true
 evm_version = "cancun"
 
 # 🔧 e2e 프로파일. core + extensions 전부 컴파일, 모든 테스트 실행.
@@ -74,6 +79,9 @@ evm_version = "cancun"
 # src는 core만 지정하지만, 테스트가 extensions/를 import하면 transitive
 # compile로 따라붙는다 — 별도 소스 경로 합치기 설정은 필요 없다.
 [profile.all]
+# e2e 프로파일도 viaIR를 활성화한다(이유는 [profile.ext] 주석 참조).
+# core의 바이트코드 결정성 검증은 [profile.default]에서만 이뤄지므로
+# via_ir=true가 all에서 문제되지 않는다.
 src = "src"
 test = "test"
 script = "script"
@@ -82,7 +90,7 @@ libs = ["lib"]
 solc = "0.8.26"
 optimizer = true
 optimizer_runs = 200
-via_ir = false
+via_ir = true
 evm_version = "cancun"
 
 # Formatter settings pinned to current defaults so `forge fmt --check` does
