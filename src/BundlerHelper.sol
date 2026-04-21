@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 pragma solidity =0.8.26;
 
-import {EphemeralMultisigSpend} from "./EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "./EphemeralMultisigSpend.sol";
 
 /// @notice Stateless relayer that deploys an EphemeralMultisigSpend vault
 ///         and invokes its `spend` in the same transaction.
@@ -33,7 +33,10 @@ contract BundlerHelper {
         bytes calldata initCode,
         bytes[] calldata sigs,
         bytes32[][] calldata proofs
-    ) external returns (address vault) {
+    )
+        external
+        returns (address vault)
+    {
         assembly {
             let ptr := mload(0x40)
             let len := initCode.length

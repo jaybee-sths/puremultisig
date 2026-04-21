@@ -5,9 +5,9 @@ pragma solidity =0.8.26;
 // contract is non-upgradeable. Any change to the cryptographic suite requires
 // deploying a new contract family; this one is immutable by design.
 
-import {IERC20Minimal} from "./lib/IERC20Minimal.sol";
-import {MerkleProofLib} from "./lib/MerkleProofLib.sol";
-import {SigLib} from "./lib/SigLib.sol";
+import { IERC20Minimal } from "./lib/IERC20Minimal.sol";
+import { MerkleProofLib } from "./lib/MerkleProofLib.sol";
+import { SigLib } from "./lib/SigLib.sol";
 
 /// @title EphemeralMultisigSpend
 /// @notice Single-use m-of-n signed vault. The lifecycle is deploy → spend →
@@ -18,12 +18,12 @@ import {SigLib} from "./lib/SigLib.sol";
 ///      contract intentionally exposes no `receive` or payable fallback:
 ///      post-deploy ETH top-up is not a supported flow.
 contract EphemeralMultisigSpend {
-    address public immutable TOKEN;           // address(0) == native ETH
+    address public immutable TOKEN; // address(0) == native ETH
     address public immutable TO;
     uint256 public immutable AMOUNT;
     uint256 public immutable EXPIRES_AT;
-    bytes32 public immutable SIGNERS_ROOT;    // Merkle root of signer addresses
-    uint256 public immutable THRESHOLD;       // m
+    bytes32 public immutable SIGNERS_ROOT; // Merkle root of signer addresses
+    uint256 public immutable THRESHOLD; // m
     bytes32 public immutable DOMAIN_SEPARATOR;
 
     // S4: the intent typehash binds signersRoot and threshold, so tampering
@@ -33,9 +33,8 @@ contract EphemeralMultisigSpend {
         "Intent(address token,address to,uint256 amount,uint256 expiresAt,bytes32 signersRoot,uint256 threshold)"
     );
 
-    bytes32 private constant EIP712_DOMAIN_TYPEHASH = keccak256(
-        "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
-    );
+    bytes32 private constant EIP712_DOMAIN_TYPEHASH =
+        keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
 
     error Expired();
     error BadThreshold();
@@ -44,14 +43,7 @@ contract EphemeralMultisigSpend {
     error BadProof();
     error TransferFailed();
 
-    constructor(
-        address token,
-        address to,
-        uint256 amount,
-        uint256 expiresAt,
-        bytes32 signersRoot,
-        uint256 threshold
-    ) {
+    constructor(address token, address to, uint256 amount, uint256 expiresAt, bytes32 signersRoot, uint256 threshold) {
         if (threshold == 0) revert BadThreshold();
         TOKEN = token;
         TO = to;
@@ -60,13 +52,7 @@ contract EphemeralMultisigSpend {
         SIGNERS_ROOT = signersRoot;
         THRESHOLD = threshold;
         DOMAIN_SEPARATOR = keccak256(
-            abi.encode(
-                EIP712_DOMAIN_TYPEHASH,
-                keccak256("PureMultisig"),
-                keccak256("1"),
-                block.chainid,
-                address(this)
-            )
+            abi.encode(EIP712_DOMAIN_TYPEHASH, keccak256("PureMultisig"), keccak256("1"), block.chainid, address(this))
         );
     }
 
@@ -95,7 +81,7 @@ contract EphemeralMultisigSpend {
         // external call, condition, or storage write follows it other than
         // the selfdestruct itself.
         if (TOKEN == address(0)) {
-            (bool ok, ) = TO.call{value: AMOUNT}("");
+            (bool ok,) = TO.call{ value: AMOUNT }("");
             if (!ok) revert TransferFailed();
         } else {
             if (!IERC20Minimal(TOKEN).transfer(TO, AMOUNT)) revert TransferFailed();
@@ -110,17 +96,8 @@ contract EphemeralMultisigSpend {
     }
 
     function _digest() private view returns (bytes32) {
-        bytes32 structHash = keccak256(
-            abi.encode(
-                INTENT_TYPEHASH,
-                TOKEN,
-                TO,
-                AMOUNT,
-                EXPIRES_AT,
-                SIGNERS_ROOT,
-                THRESHOLD
-            )
-        );
+        bytes32 structHash =
+            keccak256(abi.encode(INTENT_TYPEHASH, TOKEN, TO, AMOUNT, EXPIRES_AT, SIGNERS_ROOT, THRESHOLD));
         return keccak256(abi.encodePacked(bytes2(0x1901), DOMAIN_SEPARATOR, structHash));
     }
 }
