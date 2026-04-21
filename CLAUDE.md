@@ -270,6 +270,8 @@ core 재현빌드 job은 **extensions 변경 때 돌지 않는다** → core가 
 | 두 번째 어댑터 (Splitter) | 배열·dust 등 복잡도 확장 검증 | ✅ v0.1.0 완료 (17 tests). `extensions/adapters/splitter/` |
 | 세 번째 어댑터 (FixedSplitter) | 절대값 분배 (Splitter의 자매) | ✅ v0.1.0 완료 (21 tests). `extensions/adapters/fixed-splitter/` |
 | 첫 번들러 (PermitBundler) | ERC20 approve UX 제거, pre-hook 레이아웃 첫 확립 | ✅ v0.1.0 완료 (8 tests). `extensions/bundlers/permit-bundler/` + `test/helpers/ERC20PermitMock.sol` |
+| 두 번째 번들러 (DepositBundler) | ETH 선입금 UX 제거, PermitBundler의 ETH 쌍 | ✅ v0.1.0 완료 (6 tests). `extensions/bundlers/deposit-bundler/` |
+| 세 번째 번들러 (FlushBundler) | 어댑터 3종 ERC20 2단계 문제 원자화 (IFlushable 범용 호환) | ✅ v0.1.0 완료 (5 tests). `extensions/bundlers/flush-bundler/` |
 | `DeployCore.s.sol` 리네임 | BundlerHelper 배포 스크립트 명확화 | ✅ 완료 (컨트랙트명도 `DeployCore`로) |
 
 ### 다음 실행 순서 (권장)
