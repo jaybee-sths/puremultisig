@@ -203,7 +203,14 @@ core 재현빌드 job은 **extensions 변경 때 돌지 않는다** → core가 
 
 솔로라도 **기계적 방어선**은 둘 수 있다. 도입 우선순위:
 
-1. **Git pre-commit 훅**: `src/` 변경 감지 시 "정말 core 수정입니까? [y/N]" 프롬프트.
+1. **Git pre-commit 훅** (✅ 구현됨 — `.githooks/pre-commit`): FROZEN 경로 스테이지 감지 시 §8.2 체크리스트 출력 + y/N 프롬프트. 최초 1회 활성화:
+   ```bash
+   git config core.hooksPath .githooks
+   ```
+   자동 스크립트·rebase 등 non-interactive 환경에서 우회:
+   ```bash
+   PUREMULTISIG_FROZEN_ACK=1 git commit ...
+   ```
 2. **CI `ci-core.yml`**: 재현빌드 해시 대조가 자동 실패 조건 — 실수로 `src/` 만져도 빌드가 잡아냄.
 3. **PR 템플릿 (self-PR)**: 솔로여도 PR을 거쳐 머지하면 위 체크리스트를 템플릿으로 강제 가능.
 4. **태그 보호**: `core-v*` 태그는 signed tag로. 실수 리라이트 방지.
@@ -257,10 +264,10 @@ core 재현빌드 job은 **extensions 변경 때 돌지 않는다** → core가 
 | `docs/extensions/` | 확장 why 문서 | ❌ 미존재 (첫 확장과 함께 생성 예정) |
 | `foundry.toml` profile 분리 | `default` / `ext` / `all` | ✅ 3종 프로파일 + `ci` 존재 |
 | CI 이원화 | `ci-core.yml` + `ci-extensions.yml` | ✅ 분리 완료, `ci.yml` 제거 |
-| Git pre-commit 훅 | FROZEN 변경 감지 프롬프트 | ❌ 미존재 |
-| PR 템플릿 (self-PR) | §8.2 체크리스트 자동 첨부 | ❌ 미존재 |
+| Git pre-commit 훅 | FROZEN 변경 감지 프롬프트 | ✅ `.githooks/pre-commit` 구현, 활성화는 `git config core.hooksPath .githooks` |
+| PR 템플릿 (self-PR) | §8.2 체크리스트 자동 첨부 | ❌ 미존재 (향후 PR 워크플로 도입 시) |
 | 확장 파일럿 (LoggingForwarder 추천) | 첫 확장 1개 | ❌ 미착수 |
-| `DeployCore.s.sol` 리네임 | BundlerHelper 배포 스크립트 명확화 | ❌ 현재 `Deploy.s.sol` |
+| `DeployCore.s.sol` 리네임 | BundlerHelper 배포 스크립트 명확화 | ✅ 완료 (컨트랙트명도 `DeployCore`로) |
 
 ### 다음 실행 순서 (권장)
 
