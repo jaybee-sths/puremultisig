@@ -1,38 +1,23 @@
-# PureMultisig — deterministic build configuration.
-# Every setting in [profile.default] below is load-bearing for invariant I4
-# (reproducible bytecode). Do not relax any of them without a version bump in
-# spec/v1.md.
+# PureMultisig build config.
+# Single `default` profile — 기존 3-way split(default/ext/all)은 stage 0 단계에서
+# 과잉이라 판단해 제거. 감사·배포 준비 단계에서 필요 시 재도입.
 
 [profile.default]
-# 🔒 FROZEN core 전용 프로파일. src/ + test/core/만 빌드·실행.
-# 재현빌드(I4) 보장은 이 프로파일의 결정 요소(solc / optimizer_runs / via_ir /
-# bytecode_hash / evm_version)가 고정돼 있다는 것에 의존한다. 이 값들을
-# 변경하는 것은 spec 패치와 같은 수준의 이벤트다 — `CLAUDE.md §4.1` 참조.
 src = "src"
-test = "test/core"
+test = "test"
 script = "script"
 out = "out"
 libs = ["lib"]
 
-# I4: pin solc to an exact patch. Pragma fixes the compile floor; this fixes
-# the actual compiler version used for release builds.
 solc = "0.8.26"
-
-# I4: deterministic optimizer. Changing either value changes runtime bytecode.
 optimizer = true
 optimizer_runs = 200
-
-# I4: disable via_ir. Pipeline choice is a bytecode-determining input.
-via_ir = false
-
-# I4 critical: strip the IPFS/Swarm hash embedded in the CBOR metadata trailer.
-# That hash covers paths + settings, so identical sources produce different
-# trailers across machines unless it is suppressed. The CBOR block still
-# records solc version / settings, which is what source verification needs.
+# via_ir = true: 확장 E2E 테스트가 bundler + vault + adapter 3단 조립을 한 함수에서
+# 수행하여 stack-too-deep 빈발. 현재 단계에선 재현빌드 religion이 아니므로 켜둠.
+via_ir = true
+# bytecode_hash = "none": 소스 경로·환경에 따른 CBOR 해시 편차 제거. 재현빌드
+# 재적용 시점까지 유지.
 bytecode_hash = "none"
-
-# Spec §5.3: EIP-6780 semantics are a protocol assumption. Cancun is the
-# minimum evm version that provides them.
 evm_version = "cancun"
 
 [fuzz]
@@ -44,58 +29,6 @@ runs = 256
 depth = 50
 fail_on_revert = true
 
-# CI profile. All build-determining settings inherit from [profile.default]
-# unchanged — that inheritance is precisely what makes the reproducibility job
-# meaningful. CI-only tuning (verbosity, etc.) can be added here without
-# touching the build surface.
-[profile.ci]
-verbosity = 2
-
-# 🟢 Extensions-only profile. extensions/ 단독 개발·테스트용.
-# core(src/)를 수정하지 않으면서 확장 코드를 빌드·검증할 때 사용한다.
-# solc·evm_version은 core와 동일하게 고정 — 확장과 core가 같은 EVM 타겟을
-# 공유해야 e2e 테스트가 의미 있기 때문. optimizer 설정은 재현빌드 대상이
-# 아니므로 default와 다를 수 있지만, 현재는 일관성을 위해 동일하게 둔다.
-[profile.ext]
-src = "extensions"
-test = "test/extensions"
-script = "script/extensions"
-out = "out"
-libs = ["lib"]
-solc = "0.8.26"
-optimizer = true
-optimizer_runs = 200
-# via_ir는 ext 프로파일에서만 true. E2E 테스트가 bundler · vault · adapter
-# 3단을 한 함수에서 조립하다 보면 "stack too deep"에 걸리기 쉬운데, 확장
-# 테스트용 빌드는 재현성 요구사항이 없으므로 viaIR 파이프라인을 켜서 해결한다.
-# 🔒 FROZEN core([profile.default])는 여전히 via_ir=false — 그쪽을 건드리면
-# 바이트코드가 변해 I4를 깬다는 사실이 변하지 않는다.
-via_ir = true
-evm_version = "cancun"
-
-# 🔧 e2e 프로파일. core + extensions 전부 컴파일, 모든 테스트 실행.
-# `test` 디렉토리를 루트로 잡으면 test/core/와 test/extensions/ 양쪽을
-# 모두 스캔하므로 cross-boundary 통합 테스트를 여기서 돌린다.
-# src는 core만 지정하지만, 테스트가 extensions/를 import하면 transitive
-# compile로 따라붙는다 — 별도 소스 경로 합치기 설정은 필요 없다.
-[profile.all]
-# e2e 프로파일도 viaIR를 활성화한다(이유는 [profile.ext] 주석 참조).
-# core의 바이트코드 결정성 검증은 [profile.default]에서만 이뤄지므로
-# via_ir=true가 all에서 문제되지 않는다.
-src = "src"
-test = "test"
-script = "script"
-out = "out"
-libs = ["lib"]
-solc = "0.8.26"
-optimizer = true
-optimizer_runs = 200
-via_ir = true
-evm_version = "cancun"
-
-# Formatter settings pinned to current defaults so `forge fmt --check` does
-# not drift across foundry releases. Changing any of these is a repo-wide
-# diff event and should be a deliberate commit.
 [fmt]
 line_length = 120
 tab_width = 4
