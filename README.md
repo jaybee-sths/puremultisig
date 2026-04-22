@@ -58,27 +58,47 @@ The vault deploys, verifies signatures, transfers the asset, and `selfdestruct`s
 
 ```
 puremultisig/
-├── spec/v1.md                    Normative specification (v1, frozen)
+├── spec/
+│   ├── v1.md                    Normative specification for v1 ephemeral family
+│   └── interfaces.md            Cross-family interface contracts
 ├── docs/
 │   ├── handoff-notes.md          Decision rationales (why, not what)
-│   └── multisig-discussion.md    Initial problem framing
-├── src/
-│   ├── EphemeralMultisigSpend.sol   Single-use vault
-│   ├── MultisigFactory.sol          View-only library (predict / compute)
-│   ├── BundlerHelper.sol            Stateless relayer for deploy+spend bundling
-│   └── lib/
-│       ├── IERC20Minimal.sol
-│       ├── MerkleProofLib.sol       Double-hashed leaves (R1)
-│       └── SigLib.sol               EIP-712 + strictly-ascending signer check
+│   ├── multisig-discussion.md    Initial problem framing
+│   ├── extension-insights.md     Extension design philosophy
+│   └── scenarios/                Business scenario playbooks (e.g. P2P trading)
+├── families/
+│   └── ephemeral/                v1 family: destination-committed vault
+│       ├── EphemeralMultisigSpend.sol
+│       ├── MultisigFactory.sol
+│       └── BundlerHelper.sol
+├── utils/
+│   ├── IERC20Minimal.sol
+│   ├── MerkleProofLib.sol        Double-hashed leaves (R1)
+│   └── SigLib.sol                EIP-712 + strictly-ascending signer check
+├── interfaces/
+│   ├── IMultisigVaultCommon.sol
+│   ├── IEphemeralMultisigVault.sol
+│   └── IFlexMultisigVault.sol    v2 flex (implementation pending)
+├── extensions/
+│   ├── adapters/                 Post-hook TO adapters
+│   │   ├── logging-forwarder/
+│   │   ├── splitter/
+│   │   └── fixed-splitter/
+│   └── bundlers/                 Pre-hook orchestrators
+│       ├── permit-bundler/
+│       ├── deposit-bundler/
+│       ├── flush-bundler/
+│       └── permit-flush-bundler/
 ├── test/
-│   ├── EphemeralMultisigSpend.t.sol
-│   ├── Integration.t.sol
-│   └── Invariants.t.sol          I1~I6, incl. vm.extcodehash bytecode checks
+│   ├── core/                     v1 family + interface compatibility tests
+│   ├── extensions/
+│   └── helpers/
 ├── script/
-│   └── Deploy.s.sol              Factory library deployment
-├── .github/workflows/ci.yml      build · test · fmt · reproducibility
-├── foundry.toml                  solc = 0.8.26 (pinned for I4)
+│   └── DeployCore.s.sol
+├── .github/workflows/ci.yml
+├── foundry.toml
 ├── remappings.txt
+├── CLAUDE.md                     Development guide
 ├── LICENSE                       0BSD
 └── README.md
 ```
@@ -86,9 +106,10 @@ puremultisig/
 ## Reading order
 
 1. [`docs/multisig-discussion.md`](docs/multisig-discussion.md) — the question and four alternatives considered.
-2. [`spec/v1.md`](spec/v1.md) — the answer (decisions only).
+2. [`spec/v1.md`](spec/v1.md) — the v1 ephemeral answer (decisions only).
 3. [`docs/handoff-notes.md`](docs/handoff-notes.md) — why that answer (rationales).
-4. `src/` — the answer in code.
+4. [`docs/extension-insights.md`](docs/extension-insights.md) — what can be composed on top.
+5. `families/ephemeral/` + `extensions/` — the answer in code.
 
 ## Build and test
 
@@ -98,22 +119,12 @@ forge build
 forge test -vvv
 ```
 
-### Reproducible build verification
+### Reproducible build verification (stage-0 note)
 
-CI runs two clean builds back-to-back and fails if the SHA-256 of deployed bytecode across core contracts differs between runs. Foundry emits artifacts under `out/<file>.sol/<Contract>.json` (the source directory is not part of the path), so core-only filtering is done via each artifact's `metadata.settings.compilationTarget`. You can run the check locally:
-
-```bash
-hash_core_build() {
-  find out -name '*.json' -type f | sort | while read -r f; do
-    src=$(jq -r '.metadata.settings.compilationTarget | keys[0] // empty' "$f" 2>/dev/null)
-    [[ "$src" == src/* ]] && jq -r '.bytecode.object' "$f"
-  done | sha256sum
-}
-
-forge clean && forge build && hash_core_build
-forge clean && forge build && hash_core_build
-# Two hashes must match.
-```
+The repo is currently in **Stage 0** (pre-release, no audit, no deployments). A
+strict reproducibility CI job is intentionally not enforced. When audit and
+deployment preparation begin, a bytecode-hash check filtered on
+`metadata.settings.compilationTarget == families/*` can be re-introduced.
 
 ## Invariants
 

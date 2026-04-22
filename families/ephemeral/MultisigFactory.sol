@@ -2,7 +2,7 @@
 pragma solidity =0.8.26;
 
 import { EphemeralMultisigSpend } from "./EphemeralMultisigSpend.sol";
-import { MerkleProofLib } from "./lib/MerkleProofLib.sol";
+import { MerkleProofLib } from "../../utils/MerkleProofLib.sol";
 
 /// @notice View-only deterministic factory for EphemeralMultisigSpend vaults.
 /// @dev Spec §4. All functions are `pure`; this library has no storage, no

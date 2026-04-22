@@ -3,7 +3,9 @@
 # 과잉이라 판단해 제거. 감사·배포 준비 단계에서 필요 시 재도입.
 
 [profile.default]
-src = "src"
+# src = "families": v1 ephemeral이 families/ephemeral/로 이전됨. utils/ · interfaces/ ·
+# extensions/ 는 tests·families의 import 경로를 따라 transitive 컴파일.
+src = "families"
 test = "test"
 script = "script"
 out = "out"

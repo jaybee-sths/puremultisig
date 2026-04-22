@@ -20,8 +20,8 @@ import { Test } from "forge-std/Test.sol";
 import { PermitBundler } from "../../../extensions/bundlers/permit-bundler/PermitBundler.sol";
 import { ERC20PermitMock } from "../../helpers/ERC20PermitMock.sol";
 
-import { EphemeralMultisigSpend } from "../../../src/EphemeralMultisigSpend.sol";
-import { PureMultisigFactory } from "../../../src/MultisigFactory.sol";
+import { EphemeralMultisigSpend } from "../../../families/ephemeral/EphemeralMultisigSpend.sol";
+import { PureMultisigFactory } from "../../../families/ephemeral/MultisigFactory.sol";
 import { MerkleHelper } from "../../helpers/MerkleHelper.sol";
 import { VaultHarness } from "../../helpers/VaultHarness.sol";
 

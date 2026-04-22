@@ -15,7 +15,7 @@ pragma solidity =0.8.26;
  */
 
 import { Test } from "forge-std/Test.sol";
-import { EphemeralMultisigSpend } from "../../src/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../families/ephemeral/EphemeralMultisigSpend.sol";
 import { IMultisigVaultCommon } from "../../interfaces/IMultisigVaultCommon.sol";
 import { IEphemeralMultisigVault } from "../../interfaces/IEphemeralMultisigVault.sol";
 

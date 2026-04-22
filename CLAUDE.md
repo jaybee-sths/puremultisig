@@ -19,17 +19,22 @@
 
 ---
 
-## 2. 디렉토리 구조 (현재)
+## 2. 디렉토리 구조
 
 ```
 puremultisig/
-├── src/                      멀티시그 가족 구현 (당분간 여기)
-│   ├── EphemeralMultisigSpend.sol   v1 ephemeral
-│   ├── MultisigFactory.sol
-│   ├── BundlerHelper.sol
-│   └── lib/                  가족 무관 유틸 (SigLib, MerkleProofLib, IERC20Minimal)
+├── families/                 멀티시그 구현 가족
+│   └── ephemeral/            v1 (destination이 immutable; sender-verifiable intent)
+│       ├── EphemeralMultisigSpend.sol
+│       ├── MultisigFactory.sol
+│       └── BundlerHelper.sol
 │
-├── interfaces/               가족 공통 인터페이스
+├── utils/                    가족 무관 유틸
+│   ├── SigLib.sol
+│   ├── MerkleProofLib.sol
+│   └── IERC20Minimal.sol
+│
+├── interfaces/               가족 공통 ABI
 │   ├── IMultisigVaultCommon.sol
 │   ├── IEphemeralMultisigVault.sol
 │   └── IFlexMultisigVault.sol        (flex 구현 예정)
@@ -45,21 +50,19 @@ puremultisig/
 │       ├── flush-bundler/
 │       └── permit-flush-bundler/
 │
-├── test/                     forge test (통합된 단일 트리)
-├── script/DeployCore.s.sol   BundlerHelper 배포 스크립트
-├── spec/v1.md                v1 ephemeral 스펙 (설명 문서)
-├── spec/interfaces.md        가족 인터페이스 스펙
+├── test/
+├── script/DeployCore.s.sol
+├── spec/v1.md                v1 ephemeral 스펙
+├── spec/interfaces.md        가족 공통 계약
 ├── docs/
 │   ├── extension-insights.md         확장 설계 철학
 │   ├── handoff-notes.md              v1 설계 결정 근거
 │   ├── multisig-discussion.md        초기 설계 논의
 │   └── scenarios/                    비즈니스 시나리오 플레이북
-└── foundry.toml              단일 default 프로파일
+└── foundry.toml              단일 default 프로파일 (src = "families")
 ```
 
-구조 재편이 필요하면 곧 진행 예정:
-- `src/` → `families/ephemeral/`
-- `src/lib/` → `utils/` (top-level)
+다음 추가 예정: `families/flex/` — destination 가변 볼트 (v2).
 
 ---
 
@@ -112,8 +115,7 @@ forge fmt --check    # 포맷 검증 (CI와 동일)
 
 ## 6. 다음 예정 작업
 
-- `src/` 구조 재편: `families/ephemeral/`로 이동 + `utils/` top-level 분리
-- v2 flex 가족 구현 (`IFlexMultisigVault` 인터페이스는 이미 정의됨)
+- v2 flex 가족 구현 (`families/flex/`; `IFlexMultisigVault` 인터페이스는 이미 정의됨)
 - `spec/v2.md` 드래프트
 
 ---

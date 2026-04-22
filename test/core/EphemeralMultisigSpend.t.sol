@@ -2,8 +2,8 @@
 pragma solidity =0.8.26;
 
 import { Test } from "forge-std/Test.sol";
-import { EphemeralMultisigSpend } from "../../src/EphemeralMultisigSpend.sol";
-import { SigLib } from "../../src/lib/SigLib.sol";
+import { EphemeralMultisigSpend } from "../../families/ephemeral/EphemeralMultisigSpend.sol";
+import { SigLib } from "../../utils/SigLib.sol";
 import { MerkleHelper } from "../helpers/MerkleHelper.sol";
 import { ERC20Mock } from "../helpers/ERC20Mock.sol";
 import { VaultHarness } from "../helpers/VaultHarness.sol";

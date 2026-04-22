@@ -5,9 +5,9 @@ pragma solidity =0.8.26;
 // contract is non-upgradeable. Any change to the cryptographic suite requires
 // deploying a new contract family; this one is immutable by design.
 
-import { IERC20Minimal } from "./lib/IERC20Minimal.sol";
-import { MerkleProofLib } from "./lib/MerkleProofLib.sol";
-import { SigLib } from "./lib/SigLib.sol";
+import { IERC20Minimal } from "../../utils/IERC20Minimal.sol";
+import { MerkleProofLib } from "../../utils/MerkleProofLib.sol";
+import { SigLib } from "../../utils/SigLib.sol";
 
 /// @title EphemeralMultisigSpend
 /// @notice Single-use m-of-n signed vault. The lifecycle is deploy → spend →

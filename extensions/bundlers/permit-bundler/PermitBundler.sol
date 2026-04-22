@@ -101,7 +101,7 @@ pragma solidity =0.8.26;
  * =============================================================================
  */
 
-import { EphemeralMultisigSpend } from "../../../src/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../../families/ephemeral/EphemeralMultisigSpend.sol";
 
 /// @dev EIP-2612 최소 서피스 + ERC20 transferFrom.
 interface IERC20Permit {

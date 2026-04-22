@@ -19,8 +19,8 @@ import { FixedSplitter } from "../../../extensions/adapters/fixed-splitter/Fixed
 import { Splitter } from "../../../extensions/adapters/splitter/Splitter.sol";
 import { LoggingForwarder } from "../../../extensions/adapters/logging-forwarder/LoggingForwarder.sol";
 
-import { EphemeralMultisigSpend } from "../../../src/EphemeralMultisigSpend.sol";
-import { PureMultisigFactory } from "../../../src/MultisigFactory.sol";
+import { EphemeralMultisigSpend } from "../../../families/ephemeral/EphemeralMultisigSpend.sol";
+import { PureMultisigFactory } from "../../../families/ephemeral/MultisigFactory.sol";
 import { MerkleHelper } from "../../helpers/MerkleHelper.sol";
 import { VaultHarness } from "../../helpers/VaultHarness.sol";
 

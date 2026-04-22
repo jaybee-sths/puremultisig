@@ -73,7 +73,7 @@ pragma solidity =0.8.26;
  * =============================================================================
  */
 
-import { EphemeralMultisigSpend } from "../../../src/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../../families/ephemeral/EphemeralMultisigSpend.sol";
 
 /// @title DepositBundler
 /// @notice ETH 인텐트를 한 트랜잭션에 완결. msg.value를 예측 볼트 주소로 forward

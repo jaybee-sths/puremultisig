@@ -10,8 +10,8 @@ import { Test } from "forge-std/Test.sol";
 import { FixedSplitter } from "../../../extensions/adapters/fixed-splitter/FixedSplitter.sol";
 import { ERC20Mock } from "../../helpers/ERC20Mock.sol";
 
-import { BundlerHelper } from "../../../src/BundlerHelper.sol";
-import { PureMultisigFactory } from "../../../src/MultisigFactory.sol";
+import { BundlerHelper } from "../../../families/ephemeral/BundlerHelper.sol";
+import { PureMultisigFactory } from "../../../families/ephemeral/MultisigFactory.sol";
 import { MerkleHelper } from "../../helpers/MerkleHelper.sol";
 import { VaultHarness } from "../../helpers/VaultHarness.sol";
 
