@@ -7,7 +7,9 @@ pragma solidity =0.8.26;
  */
 
 import { Test } from "forge-std/Test.sol";
-import { DepositBundler } from "../../../extensions/bundlers/deposit-bundler/DepositBundler.sol";
+import {
+    DepositBundler
+} from "../../../extensions/models/ephemeral-escrow/bundlers/deposit-bundler/DepositBundler.sol";
 
 import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
 import { PureMultisigFactory } from "../../../src/vaults/ephemeral/MultisigFactory.sol";

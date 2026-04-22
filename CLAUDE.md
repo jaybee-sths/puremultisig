@@ -53,15 +53,21 @@ puremultisig/
 │       └── IFlexMultisigVault.sol
 │
 ├── extensions/               조합 계층 (primitives 위)
-│   ├── adapters/             TO 어댑터 (post-hook)
-│   │   ├── logging-forwarder/
-│   │   ├── splitter/
-│   │   └── fixed-splitter/
-│   └── bundlers/             pre-hook 오케스트레이터
-│       ├── permit-bundler/
-│       ├── deposit-bundler/
-│       ├── flush-bundler/
-│       └── permit-flush-bundler/
+│   ├── common/               vault-agnostic 재사용 자산
+│   │   └── adapters/         TO 어댑터 (어느 가족 볼트도 호환)
+│   │       ├── logging-forwarder/
+│   │       ├── splitter/
+│   │       └── fixed-splitter/
+│   └── models/               사용 패턴 조합 (각자 README 보유)
+│       ├── ephemeral-escrow/     v1 + 사전 펀딩
+│       │   └── bundlers/
+│       │       ├── flush-bundler/
+│       │       └── deposit-bundler/
+│       ├── ephemeral-permit/     v1 + EIP-2612 permit
+│       │   └── bundlers/
+│       │       ├── permit-bundler/
+│       │       └── permit-flush-bundler/
+│       └── flex-custody/         v2 flex + runtime destination
 │
 ├── test/
 ├── script/DeployCore.s.sol
@@ -85,9 +91,15 @@ puremultisig/
 각 확장은 **폴더 1개 + 컨트랙트 + README.md** 최소 구성.
 
 ```
-extensions/<category>/<name>/
-├── <Name>.sol
-└── README.md        목적, 사용법, 파라미터, 제한, 예시, 테스트 실행 방법 포함
+extensions/common/adapters/<name>/            # vault-agnostic 어댑터
+extensions/models/<model>/bundlers/<name>/    # model 단위 번들러
+```
+
+각 확장 폴더 안:
+
+```
+<Name>.sol
+README.md        목적, 사용법, 파라미터, 제한, 예시, 테스트 실행 방법 포함
 ```
 
 과거에 사용했던 5파일 세트(README + STATUS + spec + rationale + contract)는 Stage 0에서 과잉. README 하나에 필요한 내용을 응축.
@@ -97,8 +109,8 @@ extensions/<category>/<name>/
 ### 확장 추가 체크리스트 (가볍게)
 
 1. 볼트 내부를 수정하는가? → 가족(family) 개발 트랙 (`src/` or `families/`)
-2. Post-hook(TO)인가? → `extensions/adapters/`
-3. Pre-hook(번들러)인가? → `extensions/bundlers/`
+2. Post-hook(TO)인가? → `extensions/common/adapters/` (vault-agnostic)
+3. Pre-hook(번들러)인가? → `extensions/models/<model>/bundlers/` (vault 가족·패턴별 분화)
 4. 오프체인 서비스인가? → 본 레포 밖
 
 세부 판단 트리는 `docs/extension-insights.md` §9.

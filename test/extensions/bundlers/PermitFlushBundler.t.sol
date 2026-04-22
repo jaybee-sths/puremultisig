@@ -12,12 +12,14 @@ pragma solidity =0.8.26;
  */
 
 import { Test } from "forge-std/Test.sol";
-import { PermitFlushBundler } from "../../../extensions/bundlers/permit-flush-bundler/PermitFlushBundler.sol";
+import {
+    PermitFlushBundler
+} from "../../../extensions/models/ephemeral-permit/bundlers/permit-flush-bundler/PermitFlushBundler.sol";
 import { ERC20PermitMock } from "../../helpers/ERC20PermitMock.sol";
 
-import { FixedSplitter } from "../../../extensions/adapters/fixed-splitter/FixedSplitter.sol";
-import { Splitter } from "../../../extensions/adapters/splitter/Splitter.sol";
-import { LoggingForwarder } from "../../../extensions/adapters/logging-forwarder/LoggingForwarder.sol";
+import { FixedSplitter } from "../../../extensions/common/adapters/fixed-splitter/FixedSplitter.sol";
+import { Splitter } from "../../../extensions/common/adapters/splitter/Splitter.sol";
+import { LoggingForwarder } from "../../../extensions/common/adapters/logging-forwarder/LoggingForwarder.sol";
 
 import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
 import { PureMultisigFactory } from "../../../src/vaults/ephemeral/MultisigFactory.sol";

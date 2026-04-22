@@ -6,7 +6,7 @@ pragma solidity =0.8.26;
  *  LoggingForwarder — PureMultisig TO 어댑터의 레퍼런스 구현
  * =============================================================================
  *
- *  본 컨트랙트는 `extensions/adapters/` 하위 첫 확장으로, 이후 작성될 모든
+ *  본 컨트랙트는 `extensions/common/adapters/` 하위 첫 확장으로, 이후 작성될 모든
  *  어댑터의 템플릿 역할을 한다. 기능 자체는 최소한으로 유지하면서도 아래
  *  규칙들을 **모두** 충족함으로써 "어댑터가 마땅히 갖춰야 할 모양"을
  *  코드로 보여주는 것이 목적이다.
@@ -16,7 +16,7 @@ pragma solidity =0.8.26;
  *    - docs/extension-insights.md §2 (TO 어댑터)  (왜 이 패턴이 안전한가)
  *    - docs/extension-insights.md §2.2            (어댑터 필수조건 판정 트리)
  *    - CLAUDE.md §4.3                             (확장 추가 전 체크리스트)
- *    - extensions/adapters/logging-forwarder/README.md (상세 설명 · 제한 · 테스트 안내)
+ *    - extensions/common/adapters/logging-forwarder/README.md (상세 설명 · 제한 · 테스트 안내)
  *
  *
  *  용도
@@ -79,7 +79,7 @@ pragma solidity =0.8.26;
  *   2. ERC20이 블랙리스트·수수료·rebase 특성을 가질 경우 `flush()`가 실패
  *      하거나 amount가 의도와 다르게 전달될 수 있다. 본 어댑터는 표준
  *      ERC20(transfer → bool)을 가정한다. 비표준 토큰용 어댑터는 별개
- *      폴더로 분리(예: extensions/adapters/non-standard-forwarder/).
+ *      폴더로 분리(예: extensions/common/adapters/non-standard-forwarder/).
  *   3. FINAL_RECIPIENT가 호출을 revert하거나 가스 한도 내에 receive를
  *      처리하지 못하면 본 컨트랙트의 `receive()`가 전체 tx를 revert
  *      시킨다 → 볼트의 spend도 revert → EXPIRES_AT 이전에 재시도 가능.

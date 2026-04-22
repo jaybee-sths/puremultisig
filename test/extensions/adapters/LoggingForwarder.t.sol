@@ -6,7 +6,7 @@ pragma solidity =0.8.26;
  *  LoggingForwarder 테스트 — 확장 테스트 레이아웃의 레퍼런스
  * =============================================================================
  *
- *  본 파일은 `extensions/adapters/logging-forwarder/`의 동작을 검증함과 동시에
+ *  본 파일은 `extensions/common/adapters/logging-forwarder/`의 동작을 검증함과 동시에
  *  "확장 테스트가 어떻게 생겨야 하는가"의 첫 예시 역할을 한다. 이후 확장을
  *  추가할 때 이 레이아웃을 참고하도록 한다:
  *
@@ -20,7 +20,7 @@ pragma solidity =0.8.26;
  */
 
 import { Test } from "forge-std/Test.sol";
-import { LoggingForwarder } from "../../../extensions/adapters/logging-forwarder/LoggingForwarder.sol";
+import { LoggingForwarder } from "../../../extensions/common/adapters/logging-forwarder/LoggingForwarder.sol";
 import { ERC20Mock } from "../../helpers/ERC20Mock.sol";
 
 // E2E 섹션에서만 사용 — core 컨트랙트 import는 상위 경로로 거슬러 올라간다.

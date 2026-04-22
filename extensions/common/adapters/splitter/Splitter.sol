@@ -19,8 +19,8 @@ pragma solidity =0.8.26;
  *    - docs/extension-insights.md §2           (어댑터 패턴 철학)
  *    - docs/extension-insights.md §2.2         (필수조건 판정 트리)
  *    - CLAUDE.md §4.3                          (확장 추가 전 체크리스트)
- *    - extensions/adapters/splitter/README.md  (상세 설명 · L1~L7 불변식 · 제한)
- *    - extensions/adapters/logging-forwarder/LoggingForwarder.sol
+ *    - extensions/common/adapters/splitter/README.md  (상세 설명 · L1~L7 불변식 · 제한)
+ *    - extensions/common/adapters/logging-forwarder/LoggingForwarder.sol
  *                                              (이전 어댑터 레퍼런스 — 동일 철학)
  *
  *

@@ -3,7 +3,7 @@ pragma solidity =0.8.26;
 
 import { Test } from "forge-std/Test.sol";
 import { FlexibleMultisigSpend } from "../../../src/vaults/flex/FlexibleMultisigSpend.sol";
-import { LoggingForwarder } from "../../../extensions/adapters/logging-forwarder/LoggingForwarder.sol";
+import { LoggingForwarder } from "../../../extensions/common/adapters/logging-forwarder/LoggingForwarder.sol";
 import { VaultHarness } from "../../helpers/VaultHarness.sol";
 import { FlexVaultHarness } from "../../helpers/FlexVaultHarness.sol";
 

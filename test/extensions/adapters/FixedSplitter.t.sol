@@ -7,7 +7,7 @@ pragma solidity =0.8.26;
  */
 
 import { Test } from "forge-std/Test.sol";
-import { FixedSplitter } from "../../../extensions/adapters/fixed-splitter/FixedSplitter.sol";
+import { FixedSplitter } from "../../../extensions/common/adapters/fixed-splitter/FixedSplitter.sol";
 import { ERC20Mock } from "../../helpers/ERC20Mock.sol";
 
 import { BundlerHelper } from "../../../src/vaults/ephemeral/BundlerHelper.sol";

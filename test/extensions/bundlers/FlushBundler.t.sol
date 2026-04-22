@@ -9,10 +9,10 @@ pragma solidity =0.8.26;
  */
 
 import { Test } from "forge-std/Test.sol";
-import { FlushBundler } from "../../../extensions/bundlers/flush-bundler/FlushBundler.sol";
-import { LoggingForwarder } from "../../../extensions/adapters/logging-forwarder/LoggingForwarder.sol";
-import { Splitter } from "../../../extensions/adapters/splitter/Splitter.sol";
-import { FixedSplitter } from "../../../extensions/adapters/fixed-splitter/FixedSplitter.sol";
+import { FlushBundler } from "../../../extensions/models/ephemeral-escrow/bundlers/flush-bundler/FlushBundler.sol";
+import { LoggingForwarder } from "../../../extensions/common/adapters/logging-forwarder/LoggingForwarder.sol";
+import { Splitter } from "../../../extensions/common/adapters/splitter/Splitter.sol";
+import { FixedSplitter } from "../../../extensions/common/adapters/fixed-splitter/FixedSplitter.sol";
 import { ERC20Mock } from "../../helpers/ERC20Mock.sol";
 
 import { PureMultisigFactory } from "../../../src/vaults/ephemeral/MultisigFactory.sol";

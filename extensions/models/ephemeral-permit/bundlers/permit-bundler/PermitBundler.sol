@@ -6,8 +6,8 @@ pragma solidity =0.8.26;
  *  PermitBundler — 첫 bundler 확장. permit → transferFrom → deploy → spend.
  * =============================================================================
  *
- *  본 컨트랙트는 `extensions/bundlers/` 하위 첫 확장으로, 이후 작성될 모든
- *  번들러의 템플릿이다. 어댑터(`extensions/adapters/`)가 post-hook(볼트가 보낸
+ *  본 컨트랙트는 `extensions/models/` 하위 첫 확장으로, 이후 작성될 모든
+ *  번들러의 템플릿이다. 어댑터(`extensions/common/adapters/`)가 post-hook(볼트가 보낸
  *  자산을 어떻게 처리할지)을 담당한다면, 번들러는 pre-hook(어떤 조합의 호출로
  *  볼트를 배포·spend할지)을 담당한다.
  *
@@ -34,7 +34,7 @@ pragma solidity =0.8.26;
  *    - spec/v1.md                                  (frozen core 스펙)
  *    - docs/extension-insights.md §3               (Bundler 계층 확장)
  *    - CLAUDE.md §4.3                              (확장 추가 체크리스트)
- *    - extensions/bundlers/permit-bundler/README.md (상세 · 불변식 · 제한)
+ *    - extensions/models/ephemeral-permit/bundlers/permit-bundler/README.md (상세 · 불변식 · 제한)
  *    - src/BundlerHelper.sol                       (core bundler — 참조만)
  *
  *
@@ -101,7 +101,7 @@ pragma solidity =0.8.26;
  * =============================================================================
  */
 
-import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
 
 /// @dev EIP-2612 최소 서피스 + ERC20 transferFrom.
 interface IERC20Permit {

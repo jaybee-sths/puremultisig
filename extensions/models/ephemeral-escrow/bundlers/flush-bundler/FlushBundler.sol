@@ -37,10 +37,10 @@ pragma solidity =0.8.26;
  *    - spec/v1.md                                    (frozen core 스펙)
  *    - docs/extension-insights.md §3                 (Bundler 계층 확장)
  *    - CLAUDE.md §4.3                                (확장 추가 체크리스트)
- *    - extensions/bundlers/flush-bundler/README.md   (상세 · strict flush · 체이닝)
- *    - extensions/adapters/logging-forwarder/        (어댑터 1호)
- *    - extensions/adapters/splitter/                 (어댑터 2호)
- *    - extensions/adapters/fixed-splitter/           (어댑터 3호)
+ *    - extensions/models/ephemeral-escrow/bundlers/flush-bundler/README.md   (상세 · strict flush · 체이닝)
+ *    - extensions/common/adapters/logging-forwarder/        (어댑터 1호)
+ *    - extensions/common/adapters/splitter/                 (어댑터 2호)
+ *    - extensions/common/adapters/fixed-splitter/           (어댑터 3호)
  *
  *
  *  사용 시나리오
@@ -72,7 +72,7 @@ pragma solidity =0.8.26;
  * =============================================================================
  */
 
-import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
 
 /// @dev 어댑터에서 구현되어야 하는 최소 인터페이스.
 ///      본 번들러는 어댑터 타입을 모르며 이 시그니처만 호출.

@@ -12,8 +12,8 @@ The repo is currently in Stage 0 (no audit, no deployments) — see [`CLAUDE.md`
 
 - **vault**: an m-of-n authenticated single-use contract that custodies funds and releases them under signature approval. In this repo every vault is a multisig and every multisig is realized as a vault — the two words describe the same object at different layers: `multisig` is the security scheme, `vault` is the concrete deployable entity. Directory `src/vaults/` groups the different vault designs (ephemeral v1, flex v2, ...).
 - **family**: a named vault design sharing the same common interface (`IMultisigVaultCommon`) but differing in specifics (e.g. destination-committed vs destination-flexible). Current families: `ephemeral`, `flex`.
-- **adapter**: a contract placed at the vault's `TO` position to post-process the delivered assets (log, split, route). See `extensions/adapters/`.
-- **bundler**: a contract that orchestrates deploy + spend (+ optional flush) in one transaction. See `extensions/bundlers/`.
+- **adapter**: a contract placed at the vault's `TO` position to post-process the delivered assets (log, split, route). See `extensions/common/adapters/`.
+- **bundler**: a contract that orchestrates deploy + spend (+ optional flush) in one transaction. Bundlers are grouped by usage model under `extensions/models/<model>/bundlers/`.
 
 ---
 
@@ -97,15 +97,21 @@ puremultisig/
 │       ├── IEphemeralMultisigVault.sol
 │       └── IFlexMultisigVault.sol
 ├── extensions/
-│   ├── adapters/                 Post-hook TO adapters
-│   │   ├── logging-forwarder/
-│   │   ├── splitter/
-│   │   └── fixed-splitter/
-│   └── bundlers/                 Pre-hook orchestrators
-│       ├── permit-bundler/
-│       ├── deposit-bundler/
-│       ├── flush-bundler/
-│       └── permit-flush-bundler/
+│   ├── common/
+│   │   └── adapters/             Vault-agnostic post-hook TO adapters
+│   │       ├── logging-forwarder/
+│   │       ├── splitter/
+│   │       └── fixed-splitter/
+│   └── models/                   Usage-pattern compositions (each has a README)
+│       ├── ephemeral-escrow/     v1 + pre-funded transfer
+│       │   └── bundlers/
+│       │       ├── flush-bundler/
+│       │       └── deposit-bundler/
+│       ├── ephemeral-permit/     v1 + EIP-2612 permit pull funding
+│       │   └── bundlers/
+│       │       ├── permit-bundler/
+│       │       └── permit-flush-bundler/
+│       └── flex-custody/         v2 flex + runtime destination (bundlers TBD)
 ├── test/
 │   ├── core/                     family + interface compatibility tests
 │   │   └── flex/                 v2 flex family tests

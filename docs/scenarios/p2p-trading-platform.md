@@ -327,8 +327,8 @@ PureMultisig의 single-intent 모델은 **분쟁 없는 단방향 릴리스**에
 ## 8. Model 2 상호운용: `PermitFlushBundler` v0.1.0
 
 > **구현 완료 (2026-04-21)**. 본 문서가 제기한 gap이 해당 번들러로 채워짐.
-> 파일: `extensions/bundlers/permit-flush-bundler/PermitFlushBundler.sol`
-> 상세: `extensions/bundlers/permit-flush-bundler/README.md`
+> 파일: `extensions/models/ephemeral-permit/bundlers/permit-flush-bundler/PermitFlushBundler.sol`
+> 상세: `extensions/models/ephemeral-permit/bundlers/permit-flush-bundler/README.md`
 
 ### 8.1 수행 범위
 
@@ -469,13 +469,13 @@ flowchart LR
 **Model 1 · Model 2 모두 현재 확장 7종으로 완전 운영 가능** (2026-04-21 기준).
 
 Model 1 (transfer 기반) 컴포넌트:
-- `extensions/adapters/fixed-splitter/FixedSplitter.sol` — 수수료 분배
-- `extensions/bundlers/flush-bundler/FlushBundler.sol` — 원자화 릴리스
+- `extensions/common/adapters/fixed-splitter/FixedSplitter.sol` — 수수료 분배
+- `extensions/models/ephemeral-escrow/bundlers/flush-bundler/FlushBundler.sol` — 원자화 릴리스
 - `core: EphemeralMultisigSpend` / `BundlerHelper` / `PureMultisigFactory`
 
 Model 2 (permit 기반) 컴포넌트:
-- `extensions/adapters/fixed-splitter/FixedSplitter.sol` — 동일
-- `extensions/bundlers/permit-flush-bundler/PermitFlushBundler.sol` — permit + 입금 + 릴리스 5단계 원자화
+- `extensions/common/adapters/fixed-splitter/FixedSplitter.sol` — 동일
+- `extensions/models/ephemeral-permit/bundlers/permit-flush-bundler/PermitFlushBundler.sol` — permit + 입금 + 릴리스 5단계 원자화
 - core 동일
 
 두 모델 모두 **비트코인 P2P 플랫폼과 동등 이상의 ERC20 P2P 거래 서비스** 제공 가능. Model 2는 UX 압도적 우위(판매자 tx 0회).
@@ -499,7 +499,7 @@ Model 2 (permit 기반) 컴포넌트:
 
 - [`spec/v1.md`](../../spec/v1.md) — core spec (frozen)
 - [`docs/extension-insights.md`](../extension-insights.md) — 확장 철학·판단 트리
-- [`extensions/adapters/fixed-splitter/`](../../extensions/adapters/fixed-splitter/) — 본 시나리오의 분배 어댑터
-- [`extensions/bundlers/flush-bundler/`](../../extensions/bundlers/flush-bundler/) — Model 1 경로의 릴리스 번들러
-- [`extensions/bundlers/permit-bundler/`](../../extensions/bundlers/permit-bundler/) — permit 단독
-- [`extensions/bundlers/permit-flush-bundler/`](../../extensions/bundlers/permit-flush-bundler/) — Model 2 경로(permit + flush)
+- [`extensions/common/adapters/fixed-splitter/`](../../extensions/common/adapters/fixed-splitter/) — 본 시나리오의 분배 어댑터
+- [`extensions/models/ephemeral-escrow/bundlers/flush-bundler/`](../../extensions/models/ephemeral-escrow/bundlers/flush-bundler/) — Model 1 경로의 릴리스 번들러
+- [`extensions/models/ephemeral-permit/bundlers/permit-bundler/`](../../extensions/models/ephemeral-permit/bundlers/permit-bundler/) — permit 단독
+- [`extensions/models/ephemeral-permit/bundlers/permit-flush-bundler/`](../../extensions/models/ephemeral-permit/bundlers/permit-flush-bundler/) — Model 2 경로(permit + flush)

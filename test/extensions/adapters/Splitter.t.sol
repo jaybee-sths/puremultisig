@@ -9,7 +9,7 @@ pragma solidity =0.8.26;
  */
 
 import { Test } from "forge-std/Test.sol";
-import { Splitter } from "../../../extensions/adapters/splitter/Splitter.sol";
+import { Splitter } from "../../../extensions/common/adapters/splitter/Splitter.sol";
 import { ERC20Mock } from "../../helpers/ERC20Mock.sol";
 
 import { BundlerHelper } from "../../../src/vaults/ephemeral/BundlerHelper.sol";

@@ -59,8 +59,8 @@ pragma solidity =0.8.26;
  *    - spec/v1.md                                    (frozen core 스펙)
  *    - docs/extension-insights.md §3                 (Bundler 계층 확장)
  *    - CLAUDE.md §4.3                                (확장 추가 체크리스트)
- *    - extensions/bundlers/deposit-bundler/README.md (상세 · 동작 · 제한)
- *    - extensions/bundlers/permit-bundler/PermitBundler.sol
+ *    - extensions/models/ephemeral-escrow/bundlers/deposit-bundler/README.md (상세 · 동작 · 제한)
+ *    - extensions/models/ephemeral-permit/bundlers/permit-bundler/PermitBundler.sol
  *                                                    (자매 번들러 — ERC20 경로)
  *
  *
@@ -73,7 +73,7 @@ pragma solidity =0.8.26;
  * =============================================================================
  */
 
-import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
 
 /// @title DepositBundler
 /// @notice ETH 인텐트를 한 트랜잭션에 완결. msg.value를 예측 볼트 주소로 forward

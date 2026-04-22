@@ -20,8 +20,8 @@ pragma solidity =0.8.26;
  *    - docs/extension-insights.md §2               (어댑터 패턴 철학)
  *    - docs/extension-insights.md §2.2             (어댑터 필수조건)
  *    - CLAUDE.md §4.3                              (확장 추가 체크리스트)
- *    - extensions/adapters/fixed-splitter/README.md (상세 설명 · L1~L8 불변식)
- *    - extensions/adapters/splitter/Splitter.sol   (자매 어댑터 — 비율 기반)
+ *    - extensions/common/adapters/fixed-splitter/README.md (상세 설명 · L1~L8 불변식)
+ *    - extensions/common/adapters/splitter/Splitter.sol   (자매 어댑터 — 비율 기반)
  *
  *
  *  Splitter와의 비교표

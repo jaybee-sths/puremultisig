@@ -17,7 +17,7 @@ pragma solidity =0.8.26;
  */
 
 import { Test } from "forge-std/Test.sol";
-import { PermitBundler } from "../../../extensions/bundlers/permit-bundler/PermitBundler.sol";
+import { PermitBundler } from "../../../extensions/models/ephemeral-permit/bundlers/permit-bundler/PermitBundler.sol";
 import { ERC20PermitMock } from "../../helpers/ERC20PermitMock.sol";
 
 import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
