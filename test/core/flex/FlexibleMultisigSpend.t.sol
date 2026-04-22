@@ -286,6 +286,53 @@ contract FlexibleMultisigSpendTest is Test {
         assertEq(TO_ALT.balance - before, 1 ether, "TO_ALT did not receive ETH");
     }
 
+    /// @dev F3 — `EXPIRES_AT == 0` is "never expires". A spend far in the
+    ///      future must succeed as long as signatures are valid.
+    function test_spend_succeeds_when_EXPIRES_AT_zero_even_far_future() public {
+        VaultHarness.Intent memory intent = VaultHarness.Intent({
+            token: address(0),
+            to: TO,
+            amount: 1 ether,
+            expiresAt: 0, // flex-only: 0 == unbounded
+            signersRoot: bytes32(0),
+            threshold: M
+        });
+
+        (FlexibleMultisigSpend vault,) = FlexVaultHarness.deployVault(_signersArr(), intent);
+        vm.deal(address(vault), 1 ether);
+
+        bytes32 domainSeparator = VaultHarness.computeDomainSeparator(block.chainid, address(vault));
+        (bytes[] memory sigs, bytes32[][] memory proofs) =
+            FlexVaultHarness.signWithFirstM(vm, _signersArr(), intent, TO, domainSeparator);
+
+        // Warp far beyond any plausible deadline. Must still succeed.
+        vm.warp(block.timestamp + 365 days * 100);
+
+        uint256 before = TO.balance;
+        vault.spend(TO, sigs, proofs);
+        assertEq(TO.balance - before, 1 ether, "zero-expiry spend failed in the far future");
+    }
+
+    /// @dev F3 — when `EXPIRES_AT > 0`, the strict-greater comparison from v1
+    ///      applies unchanged. Spending at `block.timestamp == EXPIRES_AT` must
+    ///      still succeed (the boundary is inclusive of the deadline itself).
+    function test_spend_succeeds_at_EXPIRES_AT_boundary_when_nonzero() public {
+        VaultHarness.Intent memory intent = _defaultIntent(address(0), 1 ether);
+        intent.expiresAt = block.timestamp + 10 minutes;
+
+        (FlexibleMultisigSpend vault,) = FlexVaultHarness.deployVault(_signersArr(), intent);
+        vm.deal(address(vault), 1 ether);
+
+        bytes32 domainSeparator = VaultHarness.computeDomainSeparator(block.chainid, address(vault));
+        (bytes[] memory sigs, bytes32[][] memory proofs) =
+            FlexVaultHarness.signWithFirstM(vm, _signersArr(), intent, TO, domainSeparator);
+
+        // Exact boundary: block.timestamp == EXPIRES_AT. Must succeed.
+        vm.warp(intent.expiresAt);
+        vault.spend(TO, sigs, proofs);
+        assertEq(TO.balance, 1 ether, "boundary spend failed");
+    }
+
     /// @dev `TO()` getter must not exist on flex. We cannot compile-time fail
     ///      this (no `TO()` in the ABI anyway), so this test documents the
     ///      contract's shape by calling a selector that should miss.

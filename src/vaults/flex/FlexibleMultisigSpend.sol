@@ -63,8 +63,16 @@ contract FlexibleMultisigSpend is IFlexMultisigVault {
     /// @notice Validate m-of-n signatures against the intent binding `to`,
     ///         perform the single transfer to `to`, and self-destruct.
     ///         Reverts on any failure. Callable by anyone (S6).
+    /// @dev    `EXPIRES_AT == 0` is interpreted as "never expires" (flex
+    ///         invariant F3). This intentionally diverges from v1 ephemeral,
+    ///         whose spec requires any non-zero `block.timestamp` to trip
+    ///         `Expired()` when `EXPIRES_AT == 0`. The rationale is that flex
+    ///         is a custody model (assets physically locked) where a finite
+    ///         deadline is an orthogonal operational preference, not a
+    ///         structural requirement — some use cases (heir vaults, long-
+    ///         lived DAO treasuries) legitimately want unbounded custody.
     function spend(address to, bytes[] calldata sigs, bytes32[][] calldata proofs) external override {
-        if (block.timestamp > EXPIRES_AT) revert Expired();
+        if (EXPIRES_AT != 0 && block.timestamp > EXPIRES_AT) revert Expired();
         if (sigs.length != THRESHOLD) revert BadThreshold();
         if (proofs.length != THRESHOLD) revert ProofLengthMismatch();
 
