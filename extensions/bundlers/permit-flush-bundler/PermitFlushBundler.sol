@@ -81,7 +81,7 @@ pragma solidity =0.8.26;
  * =============================================================================
  */
 
-import { EphemeralMultisigSpend } from "../../../families/ephemeral/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
 
 /// @dev EIP-2612 minimal surface + ERC20 transferFrom. PermitBundler.sol과 동일한 인터페이스.
 ///      두 파일에서 재선언하는 것은 확장 간 직접 의존을 피하기 위함 — 동일 시그니처이면 호환.

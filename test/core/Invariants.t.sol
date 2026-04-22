@@ -2,8 +2,8 @@
 pragma solidity =0.8.26;
 
 import { Test } from "forge-std/Test.sol";
-import { EphemeralMultisigSpend } from "../../families/ephemeral/EphemeralMultisigSpend.sol";
-import { BundlerHelper } from "../../families/ephemeral/BundlerHelper.sol";
+import { EphemeralMultisigSpend } from "../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
+import { BundlerHelper } from "../../src/vaults/ephemeral/BundlerHelper.sol";
 
 /// @notice Static bytecode invariants for PureMultisig spec I1.
 /// @dev EIP-6780 note: post-`selfdestruct` code clearing happens at the tx

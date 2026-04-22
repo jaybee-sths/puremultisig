@@ -12,8 +12,8 @@ import { Test } from "forge-std/Test.sol";
 import { Splitter } from "../../../extensions/adapters/splitter/Splitter.sol";
 import { ERC20Mock } from "../../helpers/ERC20Mock.sol";
 
-import { BundlerHelper } from "../../../families/ephemeral/BundlerHelper.sol";
-import { PureMultisigFactory } from "../../../families/ephemeral/MultisigFactory.sol";
+import { BundlerHelper } from "../../../src/vaults/ephemeral/BundlerHelper.sol";
+import { PureMultisigFactory } from "../../../src/vaults/ephemeral/MultisigFactory.sol";
 import { MerkleHelper } from "../../helpers/MerkleHelper.sol";
 import { VaultHarness } from "../../helpers/VaultHarness.sol";
 

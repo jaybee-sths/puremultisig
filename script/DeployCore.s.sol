@@ -2,7 +2,7 @@
 pragma solidity =0.8.26;
 
 import { Script, console2 } from "forge-std/Script.sol";
-import { BundlerHelper } from "../families/ephemeral/BundlerHelper.sol";
+import { BundlerHelper } from "../src/vaults/ephemeral/BundlerHelper.sol";
 
 /// @notice Deploy the core BundlerHelper to the current network.
 /// @dev PureMultisigFactory is a library with only `internal` functions; it

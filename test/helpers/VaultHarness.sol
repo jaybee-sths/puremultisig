@@ -2,7 +2,7 @@
 pragma solidity =0.8.26;
 
 import { Vm } from "forge-std/Vm.sol";
-import { EphemeralMultisigSpend } from "../../families/ephemeral/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
 import { MerkleHelper } from "./MerkleHelper.sol";
 
 /// @notice Shared test plumbing: signer set generation, intent digest

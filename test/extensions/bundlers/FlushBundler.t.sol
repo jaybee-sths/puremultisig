@@ -15,7 +15,7 @@ import { Splitter } from "../../../extensions/adapters/splitter/Splitter.sol";
 import { FixedSplitter } from "../../../extensions/adapters/fixed-splitter/FixedSplitter.sol";
 import { ERC20Mock } from "../../helpers/ERC20Mock.sol";
 
-import { PureMultisigFactory } from "../../../families/ephemeral/MultisigFactory.sol";
+import { PureMultisigFactory } from "../../../src/vaults/ephemeral/MultisigFactory.sol";
 import { MerkleHelper } from "../../helpers/MerkleHelper.sol";
 import { VaultHarness } from "../../helpers/VaultHarness.sol";
 

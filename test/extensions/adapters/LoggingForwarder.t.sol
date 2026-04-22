@@ -24,9 +24,9 @@ import { LoggingForwarder } from "../../../extensions/adapters/logging-forwarder
 import { ERC20Mock } from "../../helpers/ERC20Mock.sol";
 
 // E2E 섹션에서만 사용 — core 컨트랙트 import는 상위 경로로 거슬러 올라간다.
-import { BundlerHelper } from "../../../families/ephemeral/BundlerHelper.sol";
-import { EphemeralMultisigSpend } from "../../../families/ephemeral/EphemeralMultisigSpend.sol";
-import { PureMultisigFactory } from "../../../families/ephemeral/MultisigFactory.sol";
+import { BundlerHelper } from "../../../src/vaults/ephemeral/BundlerHelper.sol";
+import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
+import { PureMultisigFactory } from "../../../src/vaults/ephemeral/MultisigFactory.sol";
 import { MerkleHelper } from "../../helpers/MerkleHelper.sol";
 import { VaultHarness } from "../../helpers/VaultHarness.sol";
 

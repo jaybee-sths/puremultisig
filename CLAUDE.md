@@ -19,27 +19,36 @@
 
 ---
 
-## 2. 디렉토리 구조
+## 2. 용어
+
+| 용어 | 정의 |
+|------|------|
+| **vault** | m-of-n 서명 인증 기반 단일-용도 이체 컨트랙트. 자금을 custody + 서명 수집 후 이체 수행. |
+| **multisig** | m-of-n 보안 스킴. 이 레포에서는 모든 vault가 multisig, 모든 multisig는 vault로 구현됨 — **동일 객체의 두 레이어 표현**. |
+| **family** | 같은 `IMultisigVaultCommon` 인터페이스를 공유하나 설계 디테일이 다른 vault들의 묶음. 현재: `ephemeral`. 예정: `flex`. |
+| **adapter** | vault의 `TO` 자리에 앉아 수령 자산을 가공(log, split, route)하는 post-hook 컨트랙트. |
+| **bundler** | vault deploy + spend (+선택적 flush)를 한 tx에 묶는 pre-hook 컨트랙트. |
+
+## 3. 디렉토리 구조
 
 ```
 puremultisig/
-├── families/                 멀티시그 구현 가족
-│   └── ephemeral/            v1 (destination이 immutable; sender-verifiable intent)
-│       ├── EphemeralMultisigSpend.sol
-│       ├── MultisigFactory.sol
-│       └── BundlerHelper.sol
+├── src/                      기반 primitives
+│   ├── vaults/               멀티시그 vault 구현들
+│   │   └── ephemeral/        v1 (destination immutable)
+│   │       ├── EphemeralMultisigSpend.sol
+│   │       ├── MultisigFactory.sol
+│   │       └── BundlerHelper.sol
+│   ├── utils/                가족 무관 유틸
+│   │   ├── SigLib.sol
+│   │   ├── MerkleProofLib.sol
+│   │   └── IERC20Minimal.sol
+│   └── interfaces/           가족 공통 ABI
+│       ├── IMultisigVaultCommon.sol
+│       ├── IEphemeralMultisigVault.sol
+│       └── IFlexMultisigVault.sol        (flex 구현 예정)
 │
-├── utils/                    가족 무관 유틸
-│   ├── SigLib.sol
-│   ├── MerkleProofLib.sol
-│   └── IERC20Minimal.sol
-│
-├── interfaces/               가족 공통 ABI
-│   ├── IMultisigVaultCommon.sol
-│   ├── IEphemeralMultisigVault.sol
-│   └── IFlexMultisigVault.sol        (flex 구현 예정)
-│
-├── extensions/               조합 확장
+├── extensions/               조합 계층 (primitives 위)
 │   ├── adapters/             TO 어댑터 (post-hook)
 │   │   ├── logging-forwarder/
 │   │   ├── splitter/
@@ -59,14 +68,14 @@ puremultisig/
 │   ├── handoff-notes.md              v1 설계 결정 근거
 │   ├── multisig-discussion.md        초기 설계 논의
 │   └── scenarios/                    비즈니스 시나리오 플레이북
-└── foundry.toml              단일 default 프로파일 (src = "families")
+└── foundry.toml              단일 default 프로파일 (src = "src")
 ```
 
-다음 추가 예정: `families/flex/` — destination 가변 볼트 (v2).
+다음 추가 예정: `src/vaults/flex/` — destination 가변 vault (v2).
 
 ---
 
-## 3. 확장 추가 규칙
+## 4. 확장 추가 규칙
 
 각 확장은 **폴더 1개 + 컨트랙트 + README.md** 최소 구성.
 
@@ -91,7 +100,7 @@ extensions/<category>/<name>/
 
 ---
 
-## 4. 빌드·테스트
+## 5. 빌드·테스트
 
 ```bash
 forge test           # 모든 테스트 실행
@@ -104,7 +113,7 @@ forge fmt --check    # 포맷 검증 (CI와 동일)
 
 ---
 
-## 5. 커밋
+## 6. 커밋
 
 접두어 강제 규약 제거. 자연스러운 메시지만 쓰면 됨. 과거 커밋 히스토리에는 `[core]` / `[ext/name]` / `[repo]` / `[docs]` 접두어가 있지만 지금부터는 선택.
 
@@ -113,14 +122,14 @@ forge fmt --check    # 포맷 검증 (CI와 동일)
 
 ---
 
-## 6. 다음 예정 작업
+## 7. 다음 예정 작업
 
-- v2 flex 가족 구현 (`families/flex/`; `IFlexMultisigVault` 인터페이스는 이미 정의됨)
+- v2 flex 가족 구현 (`src/vaults/flex/`; `IFlexMultisigVault` 인터페이스는 이미 정의됨)
 - `spec/v2.md` 드래프트
 
 ---
 
-## 7. 언제 다시 규율을 조이는가
+## 8. 언제 다시 규율을 조이는가
 
 다음 중 하나 발생 시 엄격 거버넌스 재도입 검토:
 
@@ -133,13 +142,13 @@ forge fmt --check    # 포맷 검증 (CI와 동일)
 
 ---
 
-## 8. 작업 모드 (글로벌 CLAUDE.md와의 관계)
+## 9. 작업 모드 (글로벌 CLAUDE.md와의 관계)
 
 유저의 글로벌 CLAUDE.md에 정의된 `/debate`, `/question`, `/execute`, `/report` 모드는 본 레포에서도 그대로 유효. 본 레포 전용 오버라이드 없음.
 
 ---
 
-## 9. 빠른 참조
+## 10. 빠른 참조
 
 - 무엇을 만드는가 → `spec/v1.md`, `spec/interfaces.md`
 - 왜 그렇게 결정했는가 → `docs/handoff-notes.md`

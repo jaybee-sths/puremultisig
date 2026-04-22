@@ -72,7 +72,7 @@ pragma solidity =0.8.26;
  * =============================================================================
  */
 
-import { EphemeralMultisigSpend } from "../../../families/ephemeral/EphemeralMultisigSpend.sol";
+import { EphemeralMultisigSpend } from "../../../src/vaults/ephemeral/EphemeralMultisigSpend.sol";
 
 /// @dev 어댑터에서 구현되어야 하는 최소 인터페이스.
 ///      본 번들러는 어댑터 타입을 모르며 이 시그니처만 호출.

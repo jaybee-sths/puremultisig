@@ -2,7 +2,14 @@
 
 Reference implementation of PureMultisig — an ERC20 m-of-n multisig vault that preserves Bitcoin P2SH's essential purity properties on the EVM.
 
-**Status**: v1 frozen (spec + reference impl). See [`spec/v1.md`](spec/v1.md).
+**Status**: v1 ephemeral family pre-release. See [`spec/v1.md`](spec/v1.md). The repo is currently in Stage 0 (no audit, no deployments) — see [`CLAUDE.md`](CLAUDE.md) §1 for the governance posture.
+
+## Terminology
+
+- **vault**: an m-of-n authenticated single-use contract that custodies funds and releases them under signature approval. In this repo every vault is a multisig and every multisig is realized as a vault — the two words describe the same object at different layers: `multisig` is the security scheme, `vault` is the concrete deployable entity. Directory `src/vaults/` groups the different vault designs (ephemeral v1, flex v2, ...).
+- **family**: a named vault design sharing the same common interface (`IMultisigVaultCommon`) but differing in specifics (e.g. destination-committed vs destination-flexible). Current families: `ephemeral`.
+- **adapter**: a contract placed at the vault's `TO` position to post-process the delivered assets (log, split, route). See `extensions/adapters/`.
+- **bundler**: a contract that orchestrates deploy + spend (+ optional flush) in one transaction. See `extensions/bundlers/`.
 
 ---
 
@@ -66,19 +73,20 @@ puremultisig/
 │   ├── multisig-discussion.md    Initial problem framing
 │   ├── extension-insights.md     Extension design philosophy
 │   └── scenarios/                Business scenario playbooks (e.g. P2P trading)
-├── families/
-│   └── ephemeral/                v1 family: destination-committed vault
-│       ├── EphemeralMultisigSpend.sol
-│       ├── MultisigFactory.sol
-│       └── BundlerHelper.sol
-├── utils/
-│   ├── IERC20Minimal.sol
-│   ├── MerkleProofLib.sol        Double-hashed leaves (R1)
-│   └── SigLib.sol                EIP-712 + strictly-ascending signer check
-├── interfaces/
-│   ├── IMultisigVaultCommon.sol
-│   ├── IEphemeralMultisigVault.sol
-│   └── IFlexMultisigVault.sol    v2 flex (implementation pending)
+├── src/
+│   ├── vaults/
+│   │   └── ephemeral/            v1 family: destination-committed vault
+│   │       ├── EphemeralMultisigSpend.sol
+│   │       ├── MultisigFactory.sol
+│   │       └── BundlerHelper.sol
+│   ├── utils/
+│   │   ├── IERC20Minimal.sol
+│   │   ├── MerkleProofLib.sol    Double-hashed leaves (R1)
+│   │   └── SigLib.sol            EIP-712 + strictly-ascending signer check
+│   └── interfaces/
+│       ├── IMultisigVaultCommon.sol
+│       ├── IEphemeralMultisigVault.sol
+│       └── IFlexMultisigVault.sol   v2 flex (implementation pending)
 ├── extensions/
 │   ├── adapters/                 Post-hook TO adapters
 │   │   ├── logging-forwarder/
@@ -109,7 +117,7 @@ puremultisig/
 2. [`spec/v1.md`](spec/v1.md) — the v1 ephemeral answer (decisions only).
 3. [`docs/handoff-notes.md`](docs/handoff-notes.md) — why that answer (rationales).
 4. [`docs/extension-insights.md`](docs/extension-insights.md) — what can be composed on top.
-5. `families/ephemeral/` + `extensions/` — the answer in code.
+5. `src/vaults/ephemeral/` + `extensions/` — the answer in code.
 
 ## Build and test
 
@@ -124,7 +132,7 @@ forge test -vvv
 The repo is currently in **Stage 0** (pre-release, no audit, no deployments). A
 strict reproducibility CI job is intentionally not enforced. When audit and
 deployment preparation begin, a bytecode-hash check filtered on
-`metadata.settings.compilationTarget == families/*` can be re-introduced.
+`metadata.settings.compilationTarget == src/vaults/*` can be re-introduced.
 
 ## Invariants
 
