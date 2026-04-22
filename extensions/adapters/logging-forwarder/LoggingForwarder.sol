@@ -16,8 +16,7 @@ pragma solidity =0.8.26;
  *    - docs/extension-insights.md §2 (TO 어댑터)  (왜 이 패턴이 안전한가)
  *    - docs/extension-insights.md §2.2            (어댑터 필수조건 판정 트리)
  *    - CLAUDE.md §4.3                             (확장 추가 전 체크리스트)
- *    - spec/extensions/logging-forwarder-v1.md    (본 확장의 자체 스펙)
- *    - docs/extensions/logging-forwarder-rationale.md (왜 이렇게 설계했는가)
+ *    - extensions/adapters/logging-forwarder/README.md (상세 설명 · 제한 · 테스트 안내)
  *
  *
  *  용도

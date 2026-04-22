@@ -1,71 +1,82 @@
 # Splitter
 
-PureMultisig 인텐트의 `TO` 자리에 앉아 **단일 자산 이체를 N명에게 비율 분배**하는 어댑터. LoggingForwarder 패턴을 따르되 수령자 수만 1→N으로 확장.
+단일 이체를 **비율 기반으로 N명에게 분배**하는 어댑터. 수익 분배·정기 분할 정산 등 비율이 의미 있는 시나리오용.
 
-## 파라미터 (전부 생성자에서 확정, 이후 변경 불가)
+절대값 분배가 필요하면 `../fixed-splitter/`.
+
+## 파라미터
 
 | 파라미터 | 타입 | 의미 |
 |----------|------|------|
-| `TOKEN` | `address` | `0` = ETH. 그 외 = ERC20 주소 |
-| `recipients` | `address[]` | 수령자 목록 (길이 ≥ 1) |
-| `shares` | `uint256[]` | 각 수령자의 비율 (recipients와 같은 길이, 합 > 0) |
-| `INTENT_TAG` | `bytes32` | Off-chain 인덱서 태그 (옵션) |
+| `TOKEN` | `address` | `0` = ETH |
+| `recipients` | `address[]` | 수령자 (길이 ≥ 1) |
+| `shares` | `uint256[]` | 비율 (같은 길이, 합 > 0) |
+| `INTENT_TAG` | `bytes32` | 인덱서 태그 |
 
-`recipients`/`shares`는 Solidity의 `immutable` 키워드를 쓸 수 없어 storage에 두었지만 setter가 전혀 없으므로 의미적 immutable. 합산값 `TOTAL_SHARES`는 진짜 `immutable`로 캐싱.
+`recipients`/`shares`는 Solidity `immutable` 제약으로 storage에 두되 setter 없음 → 의미적 immutable. 합산값 `TOTAL_SHARES`는 진짜 immutable.
 
-## 이벤트
+## 인터페이스
 
 ```solidity
 event Split(address indexed token, uint256 totalAmount, bytes32 indexed intentTag);
 event Paid(address indexed token, address indexed recipient, uint256 amount, bytes32 indexed intentTag);
+
+error EmptyRecipients();
+error LengthMismatch();
+error ZeroTotalShares();
+error SelfRecipient();
+error WrongAssetMode();
+error TransferFailed();
+error NoBalance();
+
+function recipientsLength() external view returns (uint256);
+function recipientAt(uint256 i) external view returns (address, uint256);
+receive() external payable;
+function flush() external;
 ```
 
-1회 분배 = `Split` 1개 + `Paid` N개. 인덱서는 `Split`을 경계선으로 그룹핑.
+1회 분배 = `Split` 1개 + `Paid` N개.
 
-## Dust (반올림 잔여분)
+## 동작
 
-정수 나눗셈 특성상 `X * s[i] / totalShares`의 합이 `X`에 약간 못 미칠 수 있음 (최대 `N-1 wei`). **남은 dust는 항상 `recipients[0]`**에게 가산. 따라서 `recipients[0]`의 실수령 amount는 명목 할당 + dust.
-
-운영 관례: `recipients[0]`은 dust에 관대한 당사자(예: 내부 treasury)로 배치.
-
-## 사용 패턴
-
-### ETH
-```
-볼트 --call{value}--> Splitter.receive()
-                       ├─ emit Split
-                       ├─ emit Paid (i=1)
-                       ├─ emit Paid (i=2)
-                       ├─ ...
-                       └─ emit Paid (i=0, + dust)
-```
-볼트 spend 트랜잭션 안에서 원자적 완결.
-
-### ERC20 (2단계)
-```
-Stage 1: 볼트 --transfer--> Splitter (잔액 ↑, 이벤트 없음)
-Stage 2: 누군가 Splitter.flush() 호출 → 분배 + 이벤트
-```
-원자화는 future `SplitterBundler`가 `vault.spend()` + `splitter.flush()`를 한 tx에 묶어서 해결.
-
-## 제한 (의도된 것)
-
-1. 비표준 ERC20 비지원 (LoggingForwarder와 동일)
-2. 수령자 중 1명이라도 revert하면 전체 revert — partial 분배 금지
-3. 자기 참조(`address(this)` in recipients) 차단
-4. `shares[i] == 0` 허용 (이번 분배에서는 0% 받고 이벤트는 발행)
-
-자세한 근거는 [`../../../docs/extensions/splitter-rationale.md`](../../../docs/extensions/splitter-rationale.md), 정식 스펙은 [`../../../spec/extensions/splitter-v1.md`](../../../spec/extensions/splitter-v1.md).
-
-## 관련 파일
+`totalAmount`를 shares 비율대로 분배. 정수 나눗셈의 dust는 `recipients[0]`이 흡수:
 
 ```
-extensions/adapters/splitter/
-├── Splitter.sol                        ← 본 컨트랙트
-├── README.md                           ← 본 파일
-└── STATUS.md                           ← 감사 상태
-
-test/extensions/adapters/Splitter.t.sol ← Unit / Error / E2E (17 tests)
-spec/extensions/splitter-v1.md          ← 정식 스펙 (L1~L7)
-docs/extensions/splitter-rationale.md   ← 설계 근거
+totalAmount * shares[i] / TOTAL_SHARES  (각 i ≥ 1)
+recipients[0] = totalAmount - sum(allocated[i ≥ 1])   // dust 자동 흡수
 ```
+
+## 핵심 설계 결정
+
+- **Dust는 `recipients[0]`에 흡수**: 예측 가능·단순. 0번을 treasury 같은 dust-holder로 배치 관례.
+- **All-or-nothing**: 수령자 1명이라도 revert → 전체 revert. partial 분배 금지(L3·L6 유지).
+- **자기 참조 차단**: `recipients[i] == address(this)` 검출 시 생성자 revert. 자산 꼬임 방지.
+- **`shares[i] == 0` 허용**: "명단에 있되 이번은 0%" 시나리오. 0-amount `Paid` 이벤트 발행.
+
+## 불변식 (L1~L7)
+
+| # | 속성 |
+|---|------|
+| L1 | 파라미터 배포 후 immutable (의미적) |
+| L2 | No admin / owner / upgrade |
+| L3 | 입력 == 출력 (잔액 0 보장) |
+| L4 | 수수료 부재 |
+| L5 | 결정론적 비율 분배 + dust → [0] |
+| L6 | All-or-nothing |
+| L7 | 자기 참조 금지 |
+
+## 제한
+
+- 비표준 ERC20 비지원 (USDT / fee-on-transfer / rebase)
+- 수령자 중 revert하는 계정 있으면 분배 불가 → 재구성용 새 인스턴스 배포 필요
+- ERC20 경로는 `flush()` 호출 필요 — `FlushBundler` 또는 `PermitFlushBundler`로 원자화 권장
+
+## Status
+
+- Version: `v0.1.0` (pre-release), Audit: UNAUDITED
+- 테스트: `test/extensions/adapters/Splitter.t.sol` — 17개
+
+## 관련
+
+- `../fixed-splitter/` — 절대값 분배 자매 어댑터
+- `../../../docs/extension-insights.md` §2.2 — 어댑터 필수조건

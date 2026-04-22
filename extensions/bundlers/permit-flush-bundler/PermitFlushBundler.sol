@@ -37,8 +37,7 @@ pragma solidity =0.8.26;
  *    - docs/scenarios/p2p-trading-platform.md §8       (이 번들러가 존재해야 하는 이유)
  *    - docs/extension-insights.md §3                   (Bundler 계층 확장)
  *    - CLAUDE.md §4.3                                  (확장 추가 체크리스트)
- *    - spec/extensions/permit-flush-bundler-v1.md      (정식 스펙)
- *    - docs/extensions/permit-flush-bundler-rationale.md (설계 근거)
+ *    - extensions/bundlers/permit-flush-bundler/README.md (상세 · 매트릭스 · 시나리오)
  *    - extensions/bundlers/permit-bundler/PermitBundler.sol (자매 — permit 계열)
  *    - extensions/bundlers/flush-bundler/FlushBundler.sol   (자매 — flush 계열)
  *

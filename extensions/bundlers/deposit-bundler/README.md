@@ -1,62 +1,59 @@
 # DepositBundler
 
-PermitBundler의 ETH 대응. 사용자는 `payable` 함수로 호출하며 `msg.value`에 자금을 같이 실어 보내고, 번들러가 (1) 예측 볼트 주소로 ETH forward (2) CREATE2 배포 (3) spend를 **한 트랜잭션**에 완결한다.
-
-> 두 번째 번들러. PermitBundler와 쌍을 이뤄 "ETH / ERC20 입금 UX 대칭성" 확보.
+`msg.value`로 ETH를 받아 예측 볼트 주소로 forward + deploy + spend를 **한 tx**에 완결. PermitBundler의 ETH 대응 자매.
 
 ## 플로우
 
 ```
-msg.value = AMOUNT
-  ↓
-DepositBundler.depositDeployAndSpend(salt, initCode, sigs, proofs)
-  ├─ predicted = CREATE2Address(this, salt, initCode)
-  ├─ predicted.call{value: msg.value}("")       // 빈 계정 입금
-  ├─ create2 deploy vault (initCode)
-  └─ vault.spend(sigs, proofs)                  // TO로 전송 + selfdestruct
+1. predicted = CREATE2Address(this, salt, keccak(initCode))
+2. predicted.call{value: msg.value}("")  # 빈 계정 입금
+3. create2 → vault
+4. vault.spend(sigs, proofs)
 ```
 
-## PermitBundler와의 대조
+## 인터페이스
 
-|                  | PermitBundler (ERC20) | DepositBundler (ETH) |
-|------------------|------------------------|----------------------|
-| 입금 경로        | permit + transferFrom  | msg.value + call     |
-| 사용자 tx        | 0 (서명만; 릴레이어 호출) | 1 (본인 호출) 또는 4337 |
-| 토큰 표준 의존   | EIP-2612 permit 필수   | 없음                 |
-| 초과 입금 처리   | 볼트에 락              | **selfdestruct로 TO 자동 수거** |
-| 부족 입금        | TransferFailed revert  | TransferFailed revert |
+```solidity
+error DeployFailed();
+error DepositFailed();    // 방어적 — 빈 계정 call은 거의 실패 없음
 
-## 초과 입금 동작의 중요 포인트
-
-`msg.value > 볼트 AMOUNT` 일 때:
-1. 예측 주소에 `msg.value` 전달
-2. 볼트 배포 → `msg.value` 잔액 보유
-3. `vault.spend`: `TO.call{value: AMOUNT}` → TO에 AMOUNT 전달
-4. `selfdestruct(payable(TO))` → 남은 `msg.value - AMOUNT`가 TO에 합쳐져 전달
-5. **최종: TO는 msg.value 전액 수령**
-
-PermitBundler의 ERC20 경로와 달리 ETH는 selfdestruct가 초과분을 자동 수거하므로, "정확한 AMOUNT 맞추기"에 대한 UX 요구가 덜 엄격. 단, TO가 어댑터라면 초과분에 대해 어댑터의 규칙이 적용된다(Splitter라면 초과분까지 비율 분배 등).
-
-## 사용 시 주의사항
-
-- **msg.value < AMOUNT**: 볼트의 내부 transfer가 실패하며 core의 `TransferFailed` revert. tx 전체 롤백.
-- **msg.value == 0**: 위와 동일 revert.
-- **CREATE2 deployer = DepositBundler**: 오프체인 예측 주소 계산 시 반드시 `predictAddress(depositBundler, salt, initCode)` 사용. BundlerHelper·PermitBundler와 혼용 불가.
-
-## 지원
-
-- ✅ 모든 ETH PureMultisig 인텐트
-- ❌ ERC20 인텐트 (`IERC20.transfer` 경로를 사용하지 않음 → 사용 시 볼트 내부 transfer 실패)
-
-## 관련 파일
-
+function depositDeployAndSpend(
+    bytes32 salt,
+    bytes calldata initCode,
+    bytes[] calldata sigs,
+    bytes32[][] calldata proofs
+) external payable returns (address vault);
 ```
-extensions/bundlers/deposit-bundler/
-├── DepositBundler.sol                          ← 본 컨트랙트
-├── README.md                                   ← 본 파일
-└── STATUS.md                                   ← 감사 상태
 
-test/extensions/bundlers/DepositBundler.t.sol   ← 6 tests
-spec/extensions/deposit-bundler-v1.md           ← 정식 스펙
-docs/extensions/deposit-bundler-rationale.md    ← 설계 근거
-```
+## 동작 시나리오
+
+- `msg.value == 볼트 AMOUNT`: 정상. TO가 AMOUNT 수령.
+- `msg.value > AMOUNT`: 초과분이 **selfdestruct로 TO에 자동 전달** → TO는 `msg.value` 전액 수령. ERC20과 다른 ETH 고유 속성.
+- `msg.value < AMOUNT`: 볼트 내부 `call{value: AMOUNT}` 실패 → core의 `TransferFailed` revert.
+
+## 핵심 설계 결정
+
+- **초과 입금 자동 수거**: ETH selfdestruct가 잔여 ETH를 TO로 보내므로 "초과분 락" 리스크가 PermitBundler보다 낮음 (PermitBundler는 ERC20 초과분 락 위험).
+- **amount 검증 없음**: B5(initCode 파싱 없음) 유지. 오프체인 책임.
+- **`DepositFailed` 방어적**: 빈 계정 call은 거의 실패 안 하지만, 이미 code 있는 주소 선점 시 receive revert 가능 → 에러 경로 명시.
+
+## 불변식
+
+PermitBundler와 동일 B1~B5.
+
+## 제한
+
+- ETH 전용. ERC20 인텐트에 쓰면 볼트 내부 transfer 실패.
+- `msg.value < AMOUNT` 시 전체 tx 롤백 → 예측 주소 잔액도 원위치.
+- 사용자가 본인 tx로 호출하거나 4337 paymaster 대행.
+
+## Status
+
+- Version: `v0.1.0` (pre-release), Audit: UNAUDITED
+- 테스트: `test/extensions/bundlers/DepositBundler.t.sol` — 6개
+
+## 관련
+
+- `../permit-bundler/` — ERC20 자매
+- `../flush-bundler/` — 사전펀딩된 볼트 릴리스
+- 향후 `DepositFlushBundler` 가능 (우선순위 낮음 — ETH 어댑터는 receive 자동 분배)

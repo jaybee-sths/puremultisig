@@ -12,8 +12,7 @@ pragma solidity =0.8.26;
  *    - FixedSplitter: "Alice 5000 USDC, Bob 3000 USDC, 나머지 treasury"
  *                     "어드바이저 각 100 USDC", "공제 후 잔여 분배"
  *
- *  두 어댑터는 코드를 공유하지 않는다. 설계 결정 근거는
- *  docs/extensions/fixed-splitter-rationale.md §1 참조.
+ *  두 어댑터는 코드를 공유하지 않는다. 설계 결정 근거는 README §핵심 설계 결정 참조.
  *
  *
  *  배경 문서
@@ -21,8 +20,7 @@ pragma solidity =0.8.26;
  *    - docs/extension-insights.md §2               (어댑터 패턴 철학)
  *    - docs/extension-insights.md §2.2             (어댑터 필수조건)
  *    - CLAUDE.md §4.3                              (확장 추가 체크리스트)
- *    - spec/extensions/fixed-splitter-v1.md        (정식 스펙, L1~L8)
- *    - docs/extensions/fixed-splitter-rationale.md (설계 근거)
+ *    - extensions/adapters/fixed-splitter/README.md (상세 설명 · L1~L8 불변식)
  *    - extensions/adapters/splitter/Splitter.sol   (자매 어댑터 — 비율 기반)
  *
  *

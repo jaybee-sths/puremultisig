@@ -326,8 +326,7 @@ PureMultisig의 single-intent 모델은 **분쟁 없는 단방향 릴리스**에
 
 > **구현 완료 (2026-04-21)**. 본 문서가 제기한 gap이 해당 번들러로 채워짐.
 > 파일: `extensions/bundlers/permit-flush-bundler/PermitFlushBundler.sol`
-> 스펙: `spec/extensions/permit-flush-bundler-v1.md`
-> 설계 근거: `docs/extensions/permit-flush-bundler-rationale.md`
+> 상세: `extensions/bundlers/permit-flush-bundler/README.md`
 
 ### 8.1 수행 범위
 
@@ -498,7 +497,7 @@ Model 2 (permit 기반) 컴포넌트:
 
 - [`spec/v1.md`](../../spec/v1.md) — core spec (frozen)
 - [`docs/extension-insights.md`](../extension-insights.md) — 확장 철학·판단 트리
-- [`spec/extensions/fixed-splitter-v1.md`](../../spec/extensions/fixed-splitter-v1.md) — 본 시나리오의 분배 어댑터
-- [`spec/extensions/flush-bundler-v1.md`](../../spec/extensions/flush-bundler-v1.md) — Model 1 경로의 릴리스 번들러
-- [`spec/extensions/permit-bundler-v1.md`](../../spec/extensions/permit-bundler-v1.md) — Model 2의 참조 (gap 이해용)
-- [`docs/extensions/flush-bundler-rationale.md`](../extensions/flush-bundler-rationale.md) §5 — `PermitFlushBundler` 설계 메모 (본 gap의 구현 힌트)
+- [`extensions/adapters/fixed-splitter/`](../../extensions/adapters/fixed-splitter/) — 본 시나리오의 분배 어댑터
+- [`extensions/bundlers/flush-bundler/`](../../extensions/bundlers/flush-bundler/) — Model 1 경로의 릴리스 번들러
+- [`extensions/bundlers/permit-bundler/`](../../extensions/bundlers/permit-bundler/) — permit 단독
+- [`extensions/bundlers/permit-flush-bundler/`](../../extensions/bundlers/permit-flush-bundler/) — Model 2 경로(permit + flush)

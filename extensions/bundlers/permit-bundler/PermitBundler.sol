@@ -34,8 +34,7 @@ pragma solidity =0.8.26;
  *    - spec/v1.md                                  (frozen core 스펙)
  *    - docs/extension-insights.md §3               (Bundler 계층 확장)
  *    - CLAUDE.md §4.3                              (확장 추가 체크리스트)
- *    - spec/extensions/permit-bundler-v1.md        (정식 스펙)
- *    - docs/extensions/permit-bundler-rationale.md (설계 근거)
+ *    - extensions/bundlers/permit-bundler/README.md (상세 · 불변식 · 제한)
  *    - src/BundlerHelper.sol                       (core bundler — 참조만)
  *
  *

@@ -59,8 +59,7 @@ pragma solidity =0.8.26;
  *    - spec/v1.md                                    (frozen core 스펙)
  *    - docs/extension-insights.md §3                 (Bundler 계층 확장)
  *    - CLAUDE.md §4.3                                (확장 추가 체크리스트)
- *    - spec/extensions/deposit-bundler-v1.md         (정식 스펙)
- *    - docs/extensions/deposit-bundler-rationale.md  (설계 근거)
+ *    - extensions/bundlers/deposit-bundler/README.md (상세 · 동작 · 제한)
  *    - extensions/bundlers/permit-bundler/PermitBundler.sol
  *                                                    (자매 번들러 — ERC20 경로)
  *
