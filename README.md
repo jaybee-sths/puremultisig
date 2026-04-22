@@ -111,7 +111,9 @@ puremultisig/
 │       │   └── bundlers/
 │       │       ├── permit-bundler/
 │       │       └── permit-flush-bundler/
-│       └── flex-custody/         v2 flex + runtime destination (bundlers TBD)
+│       └── flex-custody/         v2 flex + runtime destination
+│           └── bundlers/
+│               └── flex-flush-bundler/
 ├── test/
 │   ├── core/                     family + interface compatibility tests
 │   │   └── flex/                 v2 flex family tests

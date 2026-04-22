@@ -68,6 +68,8 @@ puremultisig/
 │       │       ├── permit-bundler/
 │       │       └── permit-flush-bundler/
 │       └── flex-custody/         v2 flex + runtime destination
+│           └── bundlers/
+│               └── flex-flush-bundler/
 │
 ├── test/
 ├── script/DeployCore.s.sol
@@ -141,9 +143,10 @@ forge fmt --check    # 포맷 검증 (CI와 동일)
 
 ## 7. 다음 예정 작업
 
-- flex 전용 번들러 세트 (permit / deposit / flush / permit-flush의 flex 변형)
-- 또는 기존 번들러를 interface-based로 리팩터링해 양 가족 공용화
-- `docs/scenarios/` 에 flex 전용 시나리오 추가 (분쟁 환불 재작성, DAO 재무 등)
+- L2 배포 준비 조사 (Base / Arbitrum / Optimism) — p2p 시나리오 가스 경제성 확보
+- 4337 Paymaster 통합 — B/A가 ETH 없이 거래 성사 가능하도록
+- `docs/scenarios/` 에 flex 전용 추가 시나리오 (DAO 재무, heir vault 등)
+- 번들러 interface-based 리팩터링 재검토 — flex-permit 조합은 의도적으로 제외 (p2p scenario §10.6)
 
 ---
 

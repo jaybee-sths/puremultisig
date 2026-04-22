@@ -29,7 +29,8 @@ extensions/
     │       ├── permit-bundler/         permit → transferFrom → deploy → spend
     │       └── permit-flush-bundler/   위 + adapter flush 원자화
     └── flex-custody/             v2 flex + runtime destination
-        └── bundlers/                   (예정 — flex 전용 번들러 세트)
+        └── bundlers/
+            └── flex-flush-bundler/     ERC20 adapter flush까지 원자화
 ```
 
 ### 왜 이 구조인가

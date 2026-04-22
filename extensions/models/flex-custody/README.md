@@ -12,9 +12,9 @@
 ## 구성
 
 - **볼트 가족**: `src/vaults/flex/FlexibleMultisigSpend` (spec v2)
-- **번들러** (현 시점):
+- **번들러**:
   - 코어의 `src/vaults/flex/FlexBundlerHelper` — 최소 `deploy + spend(to, …)`
-  - (예정) `bundlers/flex-flush-bundler/` — adapter flush까지 원자화
+  - `bundlers/flex-flush-bundler/` — adapter flush까지 원자화
 
 ## 어떤 어댑터와 조합?
 
@@ -23,8 +23,8 @@
 
 ## 대표 시나리오
 
-`docs/scenarios/p2p-trading-platform.md`의 **Model 3** (예정) — 실제 custody + 분쟁
-결과에 따라 릴리스 ↔ 환불 방향을 같은 볼트에서 분기.
+`docs/scenarios/p2p-trading-platform.md` **§10 Model 3** — 실제 custody + 분쟁 결과에
+따라 릴리스 ↔ 환불 방향을 같은 볼트에서 분기.
 
 ## ephemeral-escrow와의 차이
 
@@ -35,8 +35,11 @@
 | 의미 | pre-signed tx의 on-chain 상응 | "m-of-n이 목적지까지 결정"하는 진짜 multisig |
 | `EXPIRES_AT` | 필수 필드 | **0 = 무한 유효** (F3) — 장기 custody 허용 |
 
-## 현재 gap
+## 완성도 / 남은 gap
 
-flex 전용 번들러 세트(flush·permit·etc)가 아직 없다. `FlexBundlerHelper` 단독으로 단순
-release는 가능하나, FixedSplitter 같은 adapter flush까지 묶으려면 `flex-flush-bundler`
-신규 구현이 필요함. 다음 세션 작업 1순위 (`CLAUDE.md §7`).
+- `FlexBundlerHelper` (core) + `flex-flush-bundler` (extension) 조합으로 **Model 3
+  운영에 필요한 기본 경로 완비**.
+- permit 기반 pull 펀딩은 flex 설계와 모순 (scenario §10.6). flex-permit 번들러는
+  **의도적으로 작성하지 않음**.
+- 확장 후보: multi-adapter chaining 번들러, 만료 후 자동-환불 어댑터(순수성 tradeoff
+  검토 필요).

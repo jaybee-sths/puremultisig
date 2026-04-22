@@ -6,7 +6,14 @@
 >
 > **업데이트 (2026-04-21)**: 본 문서가 제기한 `PermitFlushBundler` gap이 구현 완료(§8) → Model 1과 Model 2가 **동등하게 운영 가능**.
 >
-> **가족 선택 노트 (2026-04-22)**: 본 문서의 Model 1 / Model 2는 모두 **v1 ephemeral** 가족을 전제로 작성됨 — destination `to`(= FixedSplitter 주소)가 거래 개설 시점에 확정되고 볼트 배포 전에 계산되는 게 자연스럽기 때문. v2 **flex** 가족은 같은 볼트에서 릴리스 ↔ 환불 양방향이 가능한 custody 모델 — §7.1 옵션 2 계열(dual-intent)을 단일 볼트로 대체할 수 있어 분쟁 UX 재설계 시 후보. flex 전용 번들러는 아직 없으므로 (§10.2) 현 시점 운영은 ephemeral 기반이 유일한 완성 경로.
+> **가족 선택 노트 (2026-04-22)**: 본 문서는 **세 모델**을 병렬 제품으로 다룬다.
+> - **Model 1** (ephemeral + transfer 에스크로) — B가 예측 주소로 실제 transfer. `FlushBundler`
+> - **Model 2** (ephemeral + permit 에스크로) — B가 permit 서명만. `PermitFlushBundler`
+> - **Model 3** (flex custody, §10) — B 입금 후 `to`는 m-of-n 합의로 결정. `FlexFlushBundler`
+>
+> Model 1·2는 "자금 도착지가 개시 시점에 확정"되는 **에스크로**, Model 3은 "자금이
+> 잠긴 뒤 방향을 결정"하는 **custody**. 분쟁 환불이 구조적으로 필요한 시나리오에서
+> Model 3이 §7의 한계를 해소한다.
 
 ## 목차
 
@@ -16,10 +23,11 @@
 4. Phase 2 — 판매자 입금 (Model 1 vs Model 2)
 5. Phase 3 — 법정화폐 결제 (오프체인)
 6. Phase 4 — 릴리스 실행
-7. 분쟁·환불 경로의 구조적 한계
+7. 분쟁·환불 경로의 구조적 한계 (Model 1·2 한정)
 8. Model 2 상호운용: `PermitFlushBundler` 구현 (v0.1.0)
 9. 플랫폼 운영 체크리스트
-10. 결론 및 다음 단계
+10. Model 3 — flex-custody (분쟁 환불 구조적 해소)
+11. 결론 및 다음 단계
 
 ---
 
@@ -296,9 +304,11 @@ sequenceDiagram
 
 ---
 
-## 7. 환불 구조의 구조적 한계
+## 7. 환불 구조의 구조적 한계 (Model 1·2 한정)
 
-ephemeral 볼트의 `TO`는 immutable. "릴리스 to A" 와 "환불 to B"는 서로 다른 intent → 서로 다른 CREATE2 주소. (flex 볼트는 이 제약이 없어 같은 볼트에서 방향 선택 가능 — §0 가족 선택 노트 참조.)
+**이 절은 Model 1·Model 2에만 적용된다.** Model 3은 §10 참조.
+
+ephemeral 볼트의 `TO`는 immutable. "릴리스 to A" 와 "환불 to B"는 서로 다른 intent → 서로 다른 CREATE2 주소. (Model 3의 flex 볼트는 이 제약이 없어 같은 볼트에서 방향 선택 가능.)
 
 ### 7.1 선택지 비교
 
@@ -462,36 +472,137 @@ flowchart LR
 
 ---
 
-## 10. 결론 및 다음 단계
+## 10. Model 3 — flex-custody (분쟁 환불 구조적 해소)
 
-### 10.1 지금 당장 가능한 것
+Model 3은 v2 **flex 가족**을 사용해 "B가 입금 → m-of-n이 방향을 결정 → 릴리스 또는
+환불 분기"를 단일 볼트에서 처리한다. §7의 구조적 환불 한계가 소멸.
 
-**Model 1 · Model 2 모두 현재 확장 7종으로 완전 운영 가능** (2026-04-21 기준).
+### 10.1 Model 1·2 vs Model 3
 
-Model 1 (transfer 기반) 컴포넌트:
+| 축 | Model 1·2 (ephemeral 가족) | Model 3 (flex 가족) |
+|---|---|---|
+| `to` | 배포 시점 immutable | spend 시점 runtime 인자 |
+| 릴리스·환불 방향 | 방향마다 다른 볼트 주소 필요 | 같은 볼트에서 분기 |
+| 분쟁 환불 | 별도 intent/주소 + 플랫폼 자본 흡수 관행 (§7) | m-of-n 재합의로 직접 처리 |
+| 입금 방식 | Model 1: transfer, Model 2: permit | transfer만 (permit은 flex와 모순 — §10.6) |
+| `EXPIRES_AT` | 필수 | 옵셔널 (`0` = 무한 유효, spec v2 F3) |
+
+### 10.2 Phase 흐름 (Model 1과의 차이점만)
+
+**Phase 1 — 매칭**
+- initCode는 `PureMultisigFlexFactory.computeInitCode(token, amount, expiresAt, signersRoot, threshold)` —
+  **`to` 인자 없음**
+- 예측 주소: `predictAddress(FlexFlushBundler, salt, initCode)`
+- 서명 수집은 **이 시점에 시작하지 않는다** — digest가 아직 결정되지 않음
+  (`to`가 미정)
+
+**Phase 2 — 입금**
+- Model 1과 동일. B가 예측 주소로 자산 transfer. 자금 물리적 잠김.
+
+**Phase 3 — 오프라인 결제**
+- Model 1과 동일.
+
+**Phase 4 — 방향 결정 후 서명 수집 → 릴리스 또는 환불**
+- 정상 / 분쟁 결과 확정 시점에 `to`가 결정됨
+- 그 시점에 B·A·Platform 중 2명이 digest(`to` 포함)에 EIP-712 서명
+- `FlexFlushBundler.deployAndSpendThenFlush(salt, initCode, to, sigs, proofs, adapter)`로 한 tx 완결
+
+### 10.3 정상 경로 (릴리스 to A)
+
+```solidity
+// 릴리스용 FixedSplitter: A가 990, Platform이 remainder=20
+FixedSplitter release = new FixedSplitter(USDC, [A_addr], [990], Platform, intentTag);
+
+// B + Platform이 to = address(release)에 서명
+bundler.deployAndSpendThenFlush(salt, initCode, address(release), sigs, proofs, address(release));
+```
+
+결과: A 990 USDC, Platform 20 USDC (Model 1·2와 동일한 경제).
+
+### 10.4 분쟁 환불 경로 (refund to B)
+
+```solidity
+// 환불용 — 수수료 공제 없음. 단순 forwarder 또는 바로 to=B
+address refundTo = B_addr; // 또는 new LoggingForwarder(USDC, B_addr, intentTag) 로 감사 이벤트 기록
+
+// B + Platform (또는 A + Platform) 이 to = refundTo 에 대해 **새로 서명**
+bundler.deployAndSpendThenFlush(salt, initCode, refundTo, sigs_refund, proofs_refund, refundTo);
+```
+
+**중요**: 정상 릴리스용 서명과 환불용 서명은 **digest가 다르므로 서로 무효**. 한쪽 방향이
+spend되면 볼트가 selfdestruct되어 반대 방향은 자동 차단. 서명 수집은 "방향 결정 후 수집"
+정책 (§10.5).
+
+### 10.5 EXPIRES_AT 정책 (F3)
+
+flex는 `EXPIRES_AT == 0`을 **무한 유효**로 해석(spec v2 F3). Model 3에서는:
+
+| 값 | 의미 | 사용 권장 |
+|---|---|---|
+| `0` | 영구 custody | 장기 에스크로 · heir vault 등. P2P 거래에는 비권장 (분쟁 타임라인이 무한해짐) |
+| `> 0` (v1과 동일) | 엄격 만료 | 일반 P2P 거래 — 분쟁 해결 SLA 대비 충분히 길게(예: 7일~30일) |
+
+P2P 시나리오 권장: `EXPIRES_AT = T + 7d` 또는 `T + 30d`. Model 1·2의 `T + 24h`보다
+길어도 무방 — Model 3은 "분쟁 창까지 포함한 custody 기간"이 곧 만료 시간.
+
+### 10.6 왜 permit이 flex와 맞지 않는가
+
+permit은 "자금이 발신자 지갑에 있고 서명으로 pull 권한만 부여" 모델. flex는 "자금이
+이미 볼트에 잠겨 있고 서명으로 방향 결정". 두 메커니즘이 결합하면 "permit으로 꺼낸
+자금을 flex 볼트에 먼저 넣고, 그 뒤 m-of-n 서명으로 방향 결정" 형태가 되는데, **permit
+→ transferFrom → deploy까지는 한 tx에서 즉시 일어나야 하므로 `to` 결정도 그 시점에
+강제됨**. 결국 flex의 custody 이점이 사라지고 Model 2와 구분되지 않는다.
+
+따라서 Model 3은 **transfer 기반 입금만** 지원. Model 2의 UX(B tx 0회) 장점이 필요한
+거래는 Model 2로, 분쟁 환불의 구조적 안전성이 필요한 거래는 Model 3으로 분리.
+
+### 10.7 비용·리스크 비교
+
+| 항목 | Model 1 | Model 2 | Model 3 |
+|---|---|---|---|
+| 판매자 B on-chain tx | 1회 (transfer) | 0회 (permit 서명만) | 1회 (transfer) |
+| 자금 실질 잠금 | ✅ | ❌ (soft commit) | ✅ |
+| 분쟁 환불 구조 | 플랫폼 자본 흡수 (§7) | 동일 | 같은 볼트에서 직접 |
+| 서명 수집 시점 | 매칭 직후 ~ 결제 후 | 동일 | 방향 결정 후만 가능 |
+| 릴리스 속도 | 빠름 | 빠름 | 분쟁 해결 시간만큼 지연 가능 |
+| 적합 거래 | 소~중액, 분쟁 드문 경우 | 소액, 빠른 매칭 | 중~대액, 분쟁 가능성 큼, 3자 개입 |
+
+---
+
+## 11. 결론 및 다음 단계
+
+### 11.1 지금 당장 가능한 것
+
+**Model 1 · Model 2 · Model 3 모두 현재 확장으로 완전 운영 가능** (2026-04-22 기준).
+
+Model 1 (transfer escrow) 컴포넌트:
 - `extensions/common/adapters/fixed-splitter/FixedSplitter.sol` — 수수료 분배
 - `extensions/models/ephemeral-escrow/bundlers/flush-bundler/FlushBundler.sol` — 원자화 릴리스
-- `core: EphemeralMultisigSpend` / `BundlerHelper` / `PureMultisigFactory`
+- core: `EphemeralMultisigSpend` / `BundlerHelper` / `PureMultisigFactory`
 
-Model 2 (permit 기반) 컴포넌트:
+Model 2 (permit escrow) 컴포넌트:
 - `extensions/common/adapters/fixed-splitter/FixedSplitter.sol` — 동일
-- `extensions/models/ephemeral-permit/bundlers/permit-flush-bundler/PermitFlushBundler.sol` — permit + 입금 + 릴리스 5단계 원자화
+- `extensions/models/ephemeral-permit/bundlers/permit-flush-bundler/PermitFlushBundler.sol`
 - core 동일
 
-두 모델 모두 **비트코인 P2P 플랫폼과 동등 이상의 ERC20 P2P 거래 서비스** 제공 가능. Model 2는 UX 압도적 우위(판매자 tx 0회).
+Model 3 (flex custody) 컴포넌트:
+- `extensions/common/adapters/fixed-splitter/FixedSplitter.sol` — 릴리스 방향 공제용
+- (환불 방향은 단순 `to=B_addr` 또는 `LoggingForwarder`로 감사 이벤트 기록)
+- `extensions/models/flex-custody/bundlers/flex-flush-bundler/FlexFlushBundler.sol`
+- core: `FlexibleMultisigSpend` / `FlexBundlerHelper` / `PureMultisigFlexFactory`
 
-### 10.2 중장기 확장 후보 (우선순위 순)
+### 11.2 중장기 확장 후보 (우선순위 순)
 
 1. **L2 배포** (Base / Arbitrum / Optimism) — 거래당 가스를 $1 미만으로 낮춤. 필수.
 2. **4337 Paymaster 통합** — B/A가 ETH를 안 가져도 거래 성사. 모바일 사용자 대상.
 3. **분쟁 중재 DAO** — 플랫폼 단독 중재에서 다자 중재로 확장. 신뢰 분산.
 4. **다자 거래 어댑터** — 한 거래에 3자 이상 개입(예: 거간인, 물류 업자) 시 FixedSplitter의 추가 수령자로 확장.
 
-### 10.3 본 시나리오가 PureMultisig 스펙과 충돌하는 지점
+### 11.3 본 시나리오가 PureMultisig 스펙과 충돌하는 지점
 
-- 분쟁 환불은 구조적으로 PureMultisig 모델 밖 → **플랫폼 비즈니스 로직으로 해결**
+- Model 1·2: 분쟁 환불이 구조적으로 PureMultisig ephemeral 모델 밖 → 플랫폼 비즈니스 로직으로 해결 (또는 Model 3으로 이전)
 - Model 2는 "자금 실질 잠금"이 없어 엄격한 trust-minimization 요구 시 부적합
-- 대규모 거래(수십억 원 단위)는 PureMultisig보다 Safe 같은 다중-tx 멀티시그가 적합 — 스펙 §7 "Not suitable for" 그대로
+- 대규모 거래(수십억 원 단위)는 여전히 Safe 같은 다중-tx 멀티시그가 적합 — spec §7 "Not suitable for" 그대로
 
 ---
 
