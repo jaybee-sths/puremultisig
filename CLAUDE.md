@@ -25,7 +25,7 @@
 |------|------|
 | **vault** | m-of-n 서명 인증 기반 단일-용도 이체 컨트랙트. 자금을 custody + 서명 수집 후 이체 수행. |
 | **multisig** | m-of-n 보안 스킴. 이 레포에서는 모든 vault가 multisig, 모든 multisig는 vault로 구현됨 — **동일 객체의 두 레이어 표현**. |
-| **family** | 같은 `IMultisigVaultCommon` 인터페이스를 공유하나 설계 디테일이 다른 vault들의 묶음. 현재: `ephemeral`. 예정: `flex`. |
+| **family** | 같은 `IMultisigVaultCommon` 인터페이스를 공유하나 설계 디테일이 다른 vault들의 묶음. 현재: `ephemeral`, `flex`. |
 | **adapter** | vault의 `TO` 자리에 앉아 수령 자산을 가공(log, split, route)하는 post-hook 컨트랙트. |
 | **bundler** | vault deploy + spend (+선택적 flush)를 한 tx에 묶는 pre-hook 컨트랙트. |
 
@@ -35,10 +35,14 @@
 puremultisig/
 ├── src/                      기반 primitives
 │   ├── vaults/               멀티시그 vault 구현들
-│   │   └── ephemeral/        v1 (destination immutable)
-│   │       ├── EphemeralMultisigSpend.sol
-│   │       ├── MultisigFactory.sol
-│   │       └── BundlerHelper.sol
+│   │   ├── ephemeral/        v1 (destination immutable at construction)
+│   │   │   ├── EphemeralMultisigSpend.sol
+│   │   │   ├── MultisigFactory.sol
+│   │   │   └── BundlerHelper.sol
+│   │   └── flex/             v2 (destination runtime, signed into digest)
+│   │       ├── FlexibleMultisigSpend.sol
+│   │       ├── FlexFactory.sol
+│   │       └── FlexBundlerHelper.sol
 │   ├── utils/                가족 무관 유틸
 │   │   ├── SigLib.sol
 │   │   ├── MerkleProofLib.sol
@@ -46,7 +50,7 @@ puremultisig/
 │   └── interfaces/           가족 공통 ABI
 │       ├── IMultisigVaultCommon.sol
 │       ├── IEphemeralMultisigVault.sol
-│       └── IFlexMultisigVault.sol        (flex 구현 예정)
+│       └── IFlexMultisigVault.sol
 │
 ├── extensions/               조합 계층 (primitives 위)
 │   ├── adapters/             TO 어댑터 (post-hook)
@@ -62,6 +66,7 @@ puremultisig/
 ├── test/
 ├── script/DeployCore.s.sol
 ├── spec/v1.md                v1 ephemeral 스펙
+├── spec/v2.md                v2 flex 스펙
 ├── spec/interfaces.md        가족 공통 계약
 ├── docs/
 │   ├── extension-insights.md         확장 설계 철학
@@ -71,7 +76,7 @@ puremultisig/
 └── foundry.toml              단일 default 프로파일 (src = "src")
 ```
 
-다음 추가 예정: `src/vaults/flex/` — destination 가변 vault (v2).
+두 가족 공존: `ephemeral`(v1)은 배포 시점에 `to` 확정, `flex`(v2)는 spend 시점에 `to` 확정 — 어느 쪽이든 서명 digest가 `to`를 바인딩해 S4를 준수.
 
 ---
 
@@ -124,8 +129,9 @@ forge fmt --check    # 포맷 검증 (CI와 동일)
 
 ## 7. 다음 예정 작업
 
-- v2 flex 가족 구현 (`src/vaults/flex/`; `IFlexMultisigVault` 인터페이스는 이미 정의됨)
-- `spec/v2.md` 드래프트
+- flex 전용 번들러 세트 (permit / deposit / flush / permit-flush의 flex 변형)
+- 또는 기존 번들러를 interface-based로 리팩터링해 양 가족 공용화
+- `docs/scenarios/` 에 flex 전용 시나리오 추가 (분쟁 환불 재작성, DAO 재무 등)
 
 ---
 
@@ -150,7 +156,7 @@ forge fmt --check    # 포맷 검증 (CI와 동일)
 
 ## 10. 빠른 참조
 
-- 무엇을 만드는가 → `spec/v1.md`, `spec/interfaces.md`
+- 무엇을 만드는가 → `spec/v1.md` (ephemeral), `spec/v2.md` (flex), `spec/interfaces.md` (가족 공통)
 - 왜 그렇게 결정했는가 → `docs/handoff-notes.md`
 - 이 위에 뭘 얹을 수 있는가 → `docs/extension-insights.md`
 - 실제 사용 사례 플레이북 → `docs/scenarios/`

@@ -5,6 +5,8 @@
 > 본 문서는 "이 플랫폼을 지금 만들 수 있는가"의 실무 점검표이자, Model 1(transfer) ↔ Model 2(permit) 상호운용을 위한 확장 구성 가이드.
 >
 > **업데이트 (2026-04-21)**: 본 문서가 제기한 `PermitFlushBundler` gap이 구현 완료(§8) → Model 1과 Model 2가 **동등하게 운영 가능**.
+>
+> **가족 선택 노트 (2026-04-22)**: 본 문서의 Model 1 / Model 2는 모두 **v1 ephemeral** 가족을 전제로 작성됨 — destination `to`(= FixedSplitter 주소)가 거래 개설 시점에 확정되고 볼트 배포 전에 계산되는 게 자연스럽기 때문. v2 **flex** 가족은 같은 볼트에서 릴리스 ↔ 환불 양방향이 가능한 custody 모델 — §7.1 옵션 2 계열(dual-intent)을 단일 볼트로 대체할 수 있어 분쟁 UX 재설계 시 후보. flex 전용 번들러는 아직 없으므로 (§10.2) 현 시점 운영은 ephemeral 기반이 유일한 완성 경로.
 
 ## 목차
 
@@ -296,7 +298,7 @@ sequenceDiagram
 
 ## 7. 환불 구조의 구조적 한계
 
-PureMultisig 볼트의 `TO`는 immutable. "릴리스 to A" 와 "환불 to B"는 서로 다른 intent → 서로 다른 CREATE2 주소.
+ephemeral 볼트의 `TO`는 immutable. "릴리스 to A" 와 "환불 to B"는 서로 다른 intent → 서로 다른 CREATE2 주소. (flex 볼트는 이 제약이 없어 같은 볼트에서 방향 선택 가능 — §0 가족 선택 노트 참조.)
 
 ### 7.1 선택지 비교
 

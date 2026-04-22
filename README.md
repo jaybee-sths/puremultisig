@@ -2,12 +2,16 @@
 
 Reference implementation of PureMultisig — an ERC20 m-of-n multisig vault that preserves Bitcoin P2SH's essential purity properties on the EVM.
 
-**Status**: v1 ephemeral family pre-release. See [`spec/v1.md`](spec/v1.md). The repo is currently in Stage 0 (no audit, no deployments) — see [`CLAUDE.md`](CLAUDE.md) §1 for the governance posture.
+**Status**: pre-release. Two vault families are available:
+- **v1 ephemeral** (destination committed at construction) — see [`spec/v1.md`](spec/v1.md).
+- **v2 flex** (destination bound at spend time, signed into the digest) — see [`spec/v2.md`](spec/v2.md).
+
+The repo is currently in Stage 0 (no audit, no deployments) — see [`CLAUDE.md`](CLAUDE.md) §1 for the governance posture.
 
 ## Terminology
 
 - **vault**: an m-of-n authenticated single-use contract that custodies funds and releases them under signature approval. In this repo every vault is a multisig and every multisig is realized as a vault — the two words describe the same object at different layers: `multisig` is the security scheme, `vault` is the concrete deployable entity. Directory `src/vaults/` groups the different vault designs (ephemeral v1, flex v2, ...).
-- **family**: a named vault design sharing the same common interface (`IMultisigVaultCommon`) but differing in specifics (e.g. destination-committed vs destination-flexible). Current families: `ephemeral`.
+- **family**: a named vault design sharing the same common interface (`IMultisigVaultCommon`) but differing in specifics (e.g. destination-committed vs destination-flexible). Current families: `ephemeral`, `flex`.
 - **adapter**: a contract placed at the vault's `TO` position to post-process the delivered assets (log, split, route). See `extensions/adapters/`.
 - **bundler**: a contract that orchestrates deploy + spend (+ optional flush) in one transaction. See `extensions/bundlers/`.
 
@@ -67,6 +71,7 @@ The vault deploys, verifies signatures, transfers the asset, and `selfdestruct`s
 puremultisig/
 ├── spec/
 │   ├── v1.md                    Normative specification for v1 ephemeral family
+│   ├── v2.md                    Normative specification for v2 flex family
 │   └── interfaces.md            Cross-family interface contracts
 ├── docs/
 │   ├── handoff-notes.md          Decision rationales (why, not what)
@@ -75,10 +80,14 @@ puremultisig/
 │   └── scenarios/                Business scenario playbooks (e.g. P2P trading)
 ├── src/
 │   ├── vaults/
-│   │   └── ephemeral/            v1 family: destination-committed vault
-│   │       ├── EphemeralMultisigSpend.sol
-│   │       ├── MultisigFactory.sol
-│   │       └── BundlerHelper.sol
+│   │   ├── ephemeral/            v1 family: destination-committed vault
+│   │   │   ├── EphemeralMultisigSpend.sol
+│   │   │   ├── MultisigFactory.sol
+│   │   │   └── BundlerHelper.sol
+│   │   └── flex/                 v2 family: destination bound at spend time
+│   │       ├── FlexibleMultisigSpend.sol
+│   │       ├── FlexFactory.sol
+│   │       └── FlexBundlerHelper.sol
 │   ├── utils/
 │   │   ├── IERC20Minimal.sol
 │   │   ├── MerkleProofLib.sol    Double-hashed leaves (R1)
@@ -86,7 +95,7 @@ puremultisig/
 │   └── interfaces/
 │       ├── IMultisigVaultCommon.sol
 │       ├── IEphemeralMultisigVault.sol
-│       └── IFlexMultisigVault.sol   v2 flex (implementation pending)
+│       └── IFlexMultisigVault.sol
 ├── extensions/
 │   ├── adapters/                 Post-hook TO adapters
 │   │   ├── logging-forwarder/
@@ -98,7 +107,8 @@ puremultisig/
 │       ├── flush-bundler/
 │       └── permit-flush-bundler/
 ├── test/
-│   ├── core/                     v1 family + interface compatibility tests
+│   ├── core/                     family + interface compatibility tests
+│   │   └── flex/                 v2 flex family tests
 │   ├── extensions/
 │   └── helpers/
 ├── script/
