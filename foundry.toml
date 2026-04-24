@@ -9,7 +9,8 @@ src = "src"
 test = "test"
 script = "script"
 out = "out"
-libs = ["lib"]
+# libs: soldeer가 dependencies/ 에 패키지를 푸는 구조. lib/ 제거.
+libs = ["dependencies"]
 
 solc = "0.8.26"
 optimizer = true
@@ -21,6 +22,9 @@ via_ir = true
 # 재적용 시점까지 유지.
 bytecode_hash = "none"
 evm_version = "cancun"
+# Soldeer 자동 생성 대신 수동 관리. forge-std 단일 의존성이라 버전 bump 비용 낮고,
+# Foundry 관례인 `forge-std/Test.sol` import 스타일을 그대로 유지.
+remappings = ["forge-std/=dependencies/forge-std-1.15.0/src/"]
 
 [fuzz]
 runs = 1000
@@ -30,6 +34,17 @@ max_test_rejects = 65536
 runs = 256
 depth = 50
 fail_on_revert = true
+
+# Soldeer: dependencies 설치만 맡기고 remappings 는 위 [profile.default] 에서 수동 관리.
+# auto-gen 은 완전 비활성. 생성 location 은 "config" 로 못박아 혹시 재활성될 때도
+# remappings.txt 가 아니라 foundry.toml 로 한정.
+[soldeer]
+remappings_location = "config"
+remappings_generate_for_all_deps = false
+remappings_regenerate_on_update = false
+
+[dependencies]
+forge-std = "1.15.0"
 
 [fmt]
 line_length = 120

@@ -4,8 +4,8 @@ cache/
 broadcast/
 !broadcast/*/dry-run/
 
-# Dependencies
-lib/
+# Dependencies (soldeer cache — re-fetched via `forge soldeer install`)
+dependencies/
 
 # Env / secrets
 .env
