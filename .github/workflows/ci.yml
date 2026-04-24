@@ -10,14 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
 
       - name: Show forge version
         run: forge --version
+
+      - name: Install dependencies (soldeer)
+        run: forge soldeer install
 
       - name: Check formatting
         run: forge fmt --check
