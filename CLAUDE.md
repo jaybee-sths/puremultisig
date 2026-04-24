@@ -121,6 +121,14 @@ README.md        목적, 사용법, 파라미터, 제한, 예시, 테스트 실�
 
 ## 5. 빌드·테스트
 
+최초 clone 직후 1회:
+
+```bash
+forge soldeer install   # dependencies/ 재생성 (git 제외됨, soldeer.lock 기반)
+```
+
+이후 일반 사이클:
+
 ```bash
 forge test           # 모든 테스트 실행
 forge build          # 빌드만
@@ -129,6 +137,7 @@ forge fmt --check    # 포맷 검증 (CI와 동일)
 ```
 
 단일 프로파일이므로 `FOUNDRY_PROFILE` 환경변수 지정 불필요.
+의존성은 soldeer로 관리 (`foundry.toml [dependencies]` + `soldeer.lock`). `dependencies/` 는 git 제외.
 
 ---
 
