@@ -23,14 +23,17 @@ extensions/
     ├── ephemeral-escrow/         v1 + 사전 펀딩(transfer 또는 msg.value) → 릴리스 번들링
     │   └── bundlers/
     │       ├── flush-bundler/          ERC20/ETH pre-funded + adapter flush
+    │       ├── chain-flush-bundler/    위 + multi-adapter flush chain
     │       └── deposit-bundler/        ETH msg.value 기반 원자 배포+spend
     ├── ephemeral-permit/         v1 + ERC20 permit 기반 pull 펀딩
     │   └── bundlers/
     │       ├── permit-bundler/         permit → transferFrom → deploy → spend
-    │       └── permit-flush-bundler/   위 + adapter flush 원자화
+    │       ├── permit-flush-bundler/   위 + adapter flush 원자화
+    │       └── permit-chain-flush-bundler/ permit + multi-adapter flush chain
     └── flex-custody/             v2 flex + runtime destination
         └── bundlers/
-            └── flex-flush-bundler/     ERC20 adapter flush까지 원자화
+            ├── flex-flush-bundler/       ERC20 adapter flush까지 원자화
+            └── flex-chain-flush-bundler/ multi-adapter flush chain
 ```
 
 ### 왜 이 구조인가

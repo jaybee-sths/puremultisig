@@ -14,6 +14,7 @@
 - **번들러**:
   - `bundlers/permit-bundler/` — permit + deploy + spend (adapter flush 없음)
   - `bundlers/permit-flush-bundler/` — 위 + adapter flush까지 한 tx에 묶기
+  - `bundlers/permit-chain-flush-bundler/` — 위 + 여러 adapter flush를 순서대로 원자화
 
 ## 어떤 어댑터와 조합?
 

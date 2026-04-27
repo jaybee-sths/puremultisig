@@ -15,6 +15,7 @@
 - **번들러**:
   - 코어의 `src/vaults/flex/FlexBundlerHelper` — 최소 `deploy + spend(to, …)`
   - `bundlers/flex-flush-bundler/` — adapter flush까지 원자화
+  - `bundlers/flex-chain-flush-bundler/` — 여러 adapter flush를 순서대로 원자화
 
 ## 어떤 어댑터와 조합?
 
@@ -41,5 +42,4 @@
   운영에 필요한 기본 경로 완비**.
 - permit 기반 pull 펀딩은 flex 설계와 모순 (scenario §10.6). flex-permit 번들러는
   **의도적으로 작성하지 않음**.
-- 확장 후보: multi-adapter chaining 번들러, 만료 후 자동-환불 어댑터(순수성 tradeoff
-  검토 필요).
+- 확장 후보: 만료 후 자동-환불 어댑터(순수성 tradeoff 검토 필요).

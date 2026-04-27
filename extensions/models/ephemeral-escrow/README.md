@@ -13,6 +13,7 @@
 - **볼트 가족**: `src/vaults/ephemeral/EphemeralMultisigSpend`
 - **번들러**:
   - `bundlers/flush-bundler/` — 사전 펀딩된 ERC20/ETH + adapter flush 원자화
+  - `bundlers/chain-flush-bundler/` — 사전 펀딩 + 여러 adapter flush를 순서대로 원자화
   - `bundlers/deposit-bundler/` — ETH 전용. msg.value를 볼트 배포 tx에 동봉
 
 ## 어떤 어댑터와 조합?

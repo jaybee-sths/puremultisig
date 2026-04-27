@@ -46,13 +46,13 @@ function permitDeployAndSpendThenFlush(
 
 PermitBundler + FlushBundler 합집합 그대로.
 
-## 번들러 4종 커버리지 매트릭스
+## 번들러 커버리지 매트릭스
 
-|                | flush 불필요 | flush 필요 |
-|----------------|--------------|------------|
-| ERC20 permit   | PermitBundler | **PermitFlushBundler** |
-| ETH            | DepositBundler | (미구현) |
-| 사전 펀딩      | BundlerHelper(core) | FlushBundler |
+|                | flush 불필요 | 단일 flush | chain flush |
+|----------------|--------------|------------|-------------|
+| ERC20 permit   | PermitBundler | **PermitFlushBundler** | PermitChainFlushBundler |
+| ETH            | DepositBundler | (미구현) | (미구현) |
+| 사전 펀딩      | BundlerHelper(core) | FlushBundler | ChainFlushBundler |
 
 ## 대표 유즈케이스 — P2P 거래 Model 2
 
@@ -85,5 +85,6 @@ bundler.permitDeployAndSpendThenFlush(
 ## 관련
 
 - `../permit-bundler/` — permit only
+- `../permit-chain-flush-bundler/` — permit + multi-adapter flush chain
 - `../flush-bundler/` — flush only
 - `docs/scenarios/p2p-trading-platform.md` — 실무 사용 플레이북
