@@ -163,6 +163,43 @@ contract PermitBundlerTest is Test {
         assertEq(token.nonces(owner), 1, "permit nonce must have incremented");
     }
 
+    function test_permitDeployAndSpend_tolerates_frontRunPermit_whenAllowanceExists() public {
+        PermitBundler bundler = new PermitBundler();
+        ERC20PermitMock token = new ERC20PermitMock();
+
+        (address owner, uint256 ownerPk) = makeAddrAndKey("owner.front-run");
+        uint256 amount = 500 ether;
+        token.mint(owner, amount);
+
+        bytes32 salt = keccak256("permit.front-run");
+        VaultBundle memory vb = _prepareVault(bundler, address(token), TO_RECIPIENT, amount, salt);
+
+        PermitBundler.PermitArgs memory p = _signPermit(
+            PermitInputs({
+                token: address(token),
+                owner: owner,
+                ownerPk: ownerPk,
+                spender: address(bundler),
+                value: amount,
+                deadline: block.timestamp + 1 hours
+            })
+        );
+
+        // 제3자가 같은 permit 서명을 토큰 컨트랙트에 먼저 제출한다. nonce는
+        // 소모되지만 allowance[owner][bundler]는 충분히 생긴 상태다.
+        token.permit(p.owner, address(bundler), p.amount, p.deadline, p.v, p.r, p.s);
+        assertEq(token.nonces(owner), 1, "front-run permit should consume nonce");
+        assertEq(token.allowance(owner, address(bundler)), amount, "front-run permit should grant allowance");
+
+        address returned = bundler.permitDeployAndSpend(p, salt, vb.initCode, vb.sigs, vb.proofs);
+
+        assertEq(returned, vb.predicted, "deployed address != predicted");
+        assertEq(token.balanceOf(TO_RECIPIENT), amount, "TO did not receive funds");
+        assertEq(token.balanceOf(owner), 0, "owner balance should be drained");
+        assertEq(token.allowance(owner, address(bundler)), 0, "allowance should be consumed");
+        assertEq(token.nonces(owner), 1, "bundler must not require a second permit nonce");
+    }
+
     // --- Error: permit expired -----------------------------------------------
 
     function test_reverts_PermitExpired() public {

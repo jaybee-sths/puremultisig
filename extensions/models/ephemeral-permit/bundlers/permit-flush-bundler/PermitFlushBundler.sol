@@ -97,6 +97,7 @@ interface IERC20Permit {
     )
         external;
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
+    function allowance(address owner, address spender) external view returns (uint256);
 }
 
 /// @dev IFlushable minimal interface. FlushBundler.sol과 동일. 어댑터 3종이 공통 노출.
@@ -158,8 +159,11 @@ contract PermitFlushBundler {
         returns (address vault)
     {
         // 1. permit — allowance[owner][this] = p.amount.
-        //    실패(만료·서명 불일치 등) 시 토큰 컨트랙트가 revert → 본 tx 전체 revert.
-        IERC20Permit(p.token).permit(p.owner, address(this), p.amount, p.deadline, p.v, p.r, p.s);
+        //    동일 permit 서명을 제3자가 토큰 컨트랙트에 먼저 제출해 nonce를
+        //    소모하는 griefing을 완화하기 위해, permit 실패 시 이미 충분한
+        //    allowance가 생겼는지 확인한다. 부족하면 원래 revert reason을
+        //    그대로 재전파한다.
+        _permitOrExistingAllowance(p);
 
         // 2. 예측 볼트 주소 계산. deployer = address(this).
         //    오프체인 toolchain도 같은 공식을 써야 서명이 유효.
@@ -186,5 +190,19 @@ contract PermitFlushBundler {
 
         // 6. 어댑터 flush — 실제 분배 + 이벤트 발행. B6 strict flush: 실패 시 전체 revert.
         IFlushable(adapter).flush();
+    }
+
+    function _permitOrExistingAllowance(PermitArgs calldata p) private {
+        IERC20Permit token = IERC20Permit(p.token);
+        try token.permit(p.owner, address(this), p.amount, p.deadline, p.v, p.r, p.s) {
+            return;
+        } catch (bytes memory reason) {
+            if (token.allowance(p.owner, address(this)) >= p.amount) {
+                return;
+            }
+            assembly {
+                revert(add(reason, 0x20), mload(reason))
+            }
+        }
     }
 }

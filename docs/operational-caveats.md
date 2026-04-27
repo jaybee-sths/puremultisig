@@ -148,31 +148,37 @@ if (!IERC20Minimal(TOKEN).transfer(TO, AMOUNT)) revert TransferFailed();
 
 ## 6. EIP-2612 permit 프론트러닝 griefing
 
-`PermitBundler`와 `PermitFlushBundler`는 진입 함수 첫 줄에서 토큰의 `permit()`을
-직접 호출한다.
+`PermitBundler`와 `PermitFlushBundler`는 진입 함수 초반에 토큰의 `permit()`을
+호출해 allowance를 만든다.
 
 ```solidity
-IERC20Permit(p.token).permit(p.owner, address(this), p.amount, p.deadline, p.v, p.r, p.s);
+try IERC20Permit(p.token).permit(p.owner, address(this), p.amount, p.deadline, p.v, p.r, p.s) {
+    return;
+} catch (bytes memory reason) {
+    if (IERC20Permit(p.token).allowance(p.owner, address(this)) >= p.amount) {
+        return;
+    }
+    // otherwise rethrow original token revert reason
+}
 ```
 
 mempool에서 본 번들러 호출을 관찰한 공격자는 동일한 permit 서명을 추출해
 **토큰 컨트랙트에 직접** `permit()`을 먼저 호출할 수 있다. 그 결과:
 
 1. 공격자의 직접 호출이 owner의 nonce를 소모 (allowance는 어차피 bundler 주소로 설정됨)
-2. 사용자의 번들러 tx가 `permit()` 호출 단계에서 nonce 불일치로 revert
-3. 사용자는 같은 서명을 재사용할 수 없어 **새 nonce로 재서명** 필요
+2. 사용자의 번들러 tx가 `permit()` 재호출 단계에서 nonce 불일치를 관찰
+3. 번들러가 이미 생긴 allowance를 확인하고 충분하면 계속 진행
 
-자금 탈취는 아니지만, 공격자가 거의 무료로 반복 가능한 DoS이며 사용자가 인지하지
-못하면 UX가 망가진다.
+이 완화 전에는 자금 탈취가 아니라 거의 무료로 반복 가능한 DoS였다. 현재 구현은
+spender가 번들러 자신인 표준 EIP-2612 경로에서 이 griefing을 체인 레벨로 완화한다.
+allowance가 부족하면 기존 permit 실패 reason을 그대로 재전파한다.
 
-### 운영/구현 권장
+### 남은 운영 권장
 
-- 단기: SDK가 번들러 tx를 *프라이빗 멤풀(MEV-safe relay)*로 전송. flashbots,
-  Eden 등 시뮬레이션 후 직제출 경로.
-- 중기: 번들러 자체를 `try permit(...) catch { /* skip if allowance >= amount */ }`
-  패턴으로 강화. 본 운영 caveat에 *off-chain 책임*으로만 두지 않는다 — 체인 레벨
-  race이므로 릴레이어 단독으로 막을 수 없음.
-- 본 항목은 별도 작업으로 분리: 가드/문서 패치(현재) → 번들러 try/catch (별 PR).
+- 가능하면 SDK가 번들러 tx를 *프라이빗 멤풀(MEV-safe relay)*로 전송한다. 이 완화는
+  nonce griefing을 막지만 일반적인 mempool 관찰·실패 유도 리스크를 모두 제거하지는 않는다.
+- SDK는 여전히 `p.amount`, `p.token`, `owner`, `spender == bundler`, `deadline`을
+  initCode와 대조해야 한다(§8).
 
 ---
 

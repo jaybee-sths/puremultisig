@@ -163,6 +163,47 @@ contract PermitFlushBundlerTest is Test {
         assertEq(token.nonces(seller), 1, "permit nonce consumed");
     }
 
+    function test_permitDeployAndSpendThenFlush_tolerates_frontRunPermit_whenAllowanceExists() public {
+        PermitFlushBundler bundler = new PermitFlushBundler();
+        ERC20PermitMock token = new ERC20PermitMock();
+        LoggingForwarder fwd = new LoggingForwarder(address(token), BUYER, TAG);
+
+        (address owner, uint256 pk) = makeAddrAndKey("seller.front-run.flush");
+        uint256 amount = 500;
+        token.mint(owner, amount);
+
+        bytes32 salt = keccak256("pf.front-run");
+        VaultBundle memory vb = _prepareVault(bundler, address(token), address(fwd), amount, salt);
+        PermitFlushBundler.PermitArgs memory p = _signPermit(
+            PermitInputs({
+                token: address(token),
+                owner: owner,
+                ownerPk: pk,
+                spender: address(bundler),
+                value: amount,
+                deadline: block.timestamp + 1 hours
+            })
+        );
+
+        // 제3자가 같은 permit 서명을 먼저 제출해 nonce를 소모한다. 번들러는
+        // permit 재호출 실패를 보더라도 이미 충분한 allowance가 있으면 계속 진행한다.
+        token.permit(p.owner, address(bundler), p.amount, p.deadline, p.v, p.r, p.s);
+        assertEq(token.nonces(owner), 1, "front-run permit should consume nonce");
+        assertEq(token.allowance(owner, address(bundler)), amount, "front-run permit should grant allowance");
+
+        vm.expectEmit(true, true, true, true, address(fwd));
+        emit Forwarded(address(token), BUYER, amount, TAG);
+
+        address vault = bundler.permitDeployAndSpendThenFlush(p, salt, vb.initCode, vb.sigs, vb.proofs, address(fwd));
+
+        assertEq(vault, vb.predicted, "deployed address mismatch");
+        assertEq(token.balanceOf(BUYER), amount, "buyer did not receive funds");
+        assertEq(token.balanceOf(owner), 0, "owner balance should be drained");
+        assertEq(token.balanceOf(address(fwd)), 0, "adapter drained");
+        assertEq(token.allowance(owner, address(bundler)), 0, "allowance should be consumed");
+        assertEq(token.nonces(owner), 1, "bundler must not require a second permit nonce");
+    }
+
     // -----------------------------------------------------------------------
     // Happy path: Splitter (비율 분배) 호환성
     // -----------------------------------------------------------------------

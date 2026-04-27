@@ -116,6 +116,7 @@ interface IERC20Permit {
     )
         external;
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
+    function allowance(address owner, address spender) external view returns (uint256);
 }
 
 /// @title PermitBundler
@@ -172,9 +173,11 @@ contract PermitBundler {
         returns (address vault)
     {
         // 1. permit — allowance[owner][this] = p.amount 로 세팅.
-        //    실패 시 (만료·서명 불일치·nonce 불일치) 토큰 컨트랙트가 revert.
-        //    만약 토큰이 permit을 구현하지 않는다면 이 호출이 revert.
-        IERC20Permit(p.token).permit(p.owner, address(this), p.amount, p.deadline, p.v, p.r, p.s);
+        //    동일 permit 서명을 제3자가 토큰 컨트랙트에 먼저 제출해 nonce를
+        //    소모하는 griefing을 완화하기 위해, permit 실패 시 이미 충분한
+        //    allowance가 생겼는지 확인한다. 부족하면 원래 revert reason을
+        //    그대로 재전파한다.
+        _permitOrExistingAllowance(p);
 
         // 2. 예측 볼트 주소 계산 (CREATE2 표준).
         //    deployer = address(this) — 본 PermitBundler 주소. 오프체인도 동일한
@@ -203,5 +206,19 @@ contract PermitBundler {
         // 5. 볼트의 spend 호출. 실패 시 revert가 전파되어 전체 tx 롤백 →
         //    permit nonce도 롤백되어 사용자는 같은 서명으로 재시도 가능.
         EphemeralMultisigSpend(vault).spend(sigs, proofs);
+    }
+
+    function _permitOrExistingAllowance(PermitArgs calldata p) private {
+        IERC20Permit token = IERC20Permit(p.token);
+        try token.permit(p.owner, address(this), p.amount, p.deadline, p.v, p.r, p.s) {
+            return;
+        } catch (bytes memory reason) {
+            if (token.allowance(p.owner, address(this)) >= p.amount) {
+                return;
+            }
+            assembly {
+                revert(add(reason, 0x20), mload(reason))
+            }
+        }
     }
 }
