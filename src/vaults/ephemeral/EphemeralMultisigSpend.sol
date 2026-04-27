@@ -38,13 +38,29 @@ contract EphemeralMultisigSpend {
 
     error Expired();
     error BadThreshold();
+    error BadTo();
     error ProofLengthMismatch();
     error NotSorted();
     error BadProof();
     error TransferFailed();
 
+    /// @dev Constructor preconditions (defensive guards beyond spec v1 §3):
+    ///      - `to != address(0)`. v1 binds TO at construction; address(0) would
+    ///        burn ETH and either revert or burn ERC20 depending on the token.
+    ///        Signers nominally commit to TO via the digest, but a zero TO is
+    ///        almost always an off-chain SDK bug and the cost of an explicit
+    ///        guard is negligible.
+    ///      - `expiresAt >= block.timestamp`. The spend-time check uses strict
+    ///        `>`, so `expiresAt == block.timestamp` remains a valid (one-block)
+    ///        window. Rejecting only past timestamps closes the foot-gun where
+    ///        funds, already pre-funded to the predicted address, are locked
+    ///        forever because every spend reverts with `Expired()`. Note that
+    ///        `expiresAt == 0` is naturally caught here whenever
+    ///        `block.timestamp > 0` (i.e., always in practice).
     constructor(address token, address to, uint256 amount, uint256 expiresAt, bytes32 signersRoot, uint256 threshold) {
         if (threshold == 0) revert BadThreshold();
+        if (to == address(0)) revert BadTo();
+        if (expiresAt < block.timestamp) revert Expired();
         TOKEN = token;
         TO = to;
         AMOUNT = amount;

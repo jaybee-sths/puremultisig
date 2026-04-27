@@ -307,4 +307,38 @@ contract EphemeralMultisigSpendTest is Test {
         vm.expectRevert(EphemeralMultisigSpend.BadThreshold.selector);
         new EphemeralMultisigSpend(address(0), TO, 1 ether, block.timestamp + 1 hours, bytes32(uint256(1)), 0);
     }
+
+    /// @dev Constructor must reject `to == address(0)`. Closes the foot-gun
+    ///      where pre-funded ETH/ERC20 at the predicted address would be
+    ///      burned (ETH) or potentially reverted (ERC20) on spend.
+    function test_constructor_reverts_BadTo_zeroAddress() public {
+        vm.expectRevert(EphemeralMultisigSpend.BadTo.selector);
+        new EphemeralMultisigSpend(address(0), address(0), 1 ether, block.timestamp + 1 hours, bytes32(uint256(1)), M);
+    }
+
+    /// @dev Constructor must reject past `expiresAt`. An unspendable vault
+    ///      would lock pre-funded assets at the predicted address forever.
+    function test_constructor_reverts_Expired_pastTimestamp() public {
+        vm.warp(1000);
+        vm.expectRevert(EphemeralMultisigSpend.Expired.selector);
+        new EphemeralMultisigSpend(address(0), TO, 1 ether, 999, bytes32(uint256(1)), M);
+    }
+
+    /// @dev Constructor must reject `expiresAt == 0` for ephemeral. v1 spec
+    ///      treats every block as already past 0, so a zero-expiry vault is
+    ///      always unspendable. flex differs (0 == never expires).
+    function test_constructor_reverts_Expired_zero() public {
+        vm.warp(1000);
+        vm.expectRevert(EphemeralMultisigSpend.Expired.selector);
+        new EphemeralMultisigSpend(address(0), TO, 1 ether, 0, bytes32(uint256(1)), M);
+    }
+
+    /// @dev `expiresAt == block.timestamp` must succeed at deploy. The
+    ///      spend-time check uses strict `>`, so the deploy block itself is
+    ///      still a valid spend window.
+    function test_constructor_accepts_expiresAt_equals_now() public {
+        vm.warp(1000);
+        EphemeralMultisigSpend vault = new EphemeralMultisigSpend(address(0), TO, 1 ether, 1000, bytes32(uint256(1)), M);
+        assertEq(vault.EXPIRES_AT(), 1000, "boundary expiresAt rejected");
+    }
 }

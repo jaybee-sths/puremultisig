@@ -344,4 +344,47 @@ contract FlexibleMultisigSpendTest is Test {
         (bool ok, bytes memory data) = address(vault).staticcall(abi.encodeWithSignature("TO()"));
         assertFalse(ok && data.length > 0, "TO() must not be callable on flex vault");
     }
+
+    // --- Defensive guards (constructor + spend) -----------------------------
+
+    /// @dev `spend(to=0, ...)` must revert with `BadTo`. Even though signers
+    ///      could theoretically commit to address(0), zero is almost always
+    ///      an SDK bug — fail loudly rather than silently burn assets.
+    function test_spend_reverts_BadTo_zeroAddress() public {
+        VaultHarness.Intent memory intent = _defaultIntent(address(0), 1 ether);
+        (FlexibleMultisigSpend vault,) = FlexVaultHarness.deployVault(_signersArr(), intent);
+        vm.deal(address(vault), 1 ether);
+
+        // Signature content is irrelevant — the guard fires before sig checks.
+        bytes[] memory sigs = new bytes[](M);
+        bytes32[][] memory proofs = new bytes32[][](M);
+
+        vm.expectRevert(FlexibleMultisigSpend.BadTo.selector);
+        vault.spend(address(0), sigs, proofs);
+    }
+
+    /// @dev Constructor must reject past `expiresAt` (non-zero). Mirrors the
+    ///      v1 ephemeral guard. `expiresAt == 0` is exempt because flex F3
+    ///      defines zero as "never expires".
+    function test_constructor_reverts_Expired_pastTimestamp() public {
+        vm.warp(1000);
+        vm.expectRevert(FlexibleMultisigSpend.Expired.selector);
+        new FlexibleMultisigSpend(address(0), 1 ether, 999, bytes32(uint256(1)), M);
+    }
+
+    /// @dev `expiresAt == 0` (never expires) must remain valid at construction.
+    ///      Sanity check separate from the existing far-future spend test.
+    function test_constructor_accepts_expiresAt_zero_neverExpires() public {
+        vm.warp(1000);
+        FlexibleMultisigSpend vault = new FlexibleMultisigSpend(address(0), 1 ether, 0, bytes32(uint256(1)), M);
+        assertEq(vault.EXPIRES_AT(), 0, "zero expiresAt rejected");
+    }
+
+    /// @dev `expiresAt == block.timestamp` (one-block window) must succeed at
+    ///      deploy, matching the spend-time strict `>` check.
+    function test_constructor_accepts_expiresAt_equals_now() public {
+        vm.warp(1000);
+        FlexibleMultisigSpend vault = new FlexibleMultisigSpend(address(0), 1 ether, 1000, bytes32(uint256(1)), M);
+        assertEq(vault.EXPIRES_AT(), 1000, "boundary expiresAt rejected");
+    }
 }

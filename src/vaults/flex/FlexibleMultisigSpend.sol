@@ -43,13 +43,23 @@ contract FlexibleMultisigSpend is IFlexMultisigVault {
 
     error Expired();
     error BadThreshold();
+    error BadTo();
     error ProofLengthMismatch();
     error NotSorted();
     error BadProof();
     error TransferFailed();
 
+    /// @dev Constructor preconditions (defensive guards beyond spec v2 §3):
+    ///      - `expiresAt == 0` (never expires) or `expiresAt >= block.timestamp`.
+    ///        F3 invariant defines `expiresAt == 0` as unbounded custody, so
+    ///        zero must remain valid. For non-zero values, only past timestamps
+    ///        are rejected — `expiresAt == block.timestamp` is still a valid
+    ///        one-block spend window (matches the spend-time strict `>` check).
+    ///        Closes the foot-gun where pre-funded ETH/ERC20 at the predicted
+    ///        address would be locked forever by an unspendable vault.
     constructor(address token, uint256 amount, uint256 expiresAt, bytes32 signersRoot, uint256 threshold) {
         if (threshold == 0) revert BadThreshold();
+        if (expiresAt != 0 && expiresAt < block.timestamp) revert Expired();
         TOKEN = token;
         AMOUNT = amount;
         EXPIRES_AT = expiresAt;
@@ -72,6 +82,12 @@ contract FlexibleMultisigSpend is IFlexMultisigVault {
     ///         structural requirement — some use cases (heir vaults, long-
     ///         lived DAO treasuries) legitimately want unbounded custody.
     function spend(address to, bytes[] calldata sigs, bytes32[][] calldata proofs) external override {
+        // `to == address(0)` would burn ETH (or revert/burn for ERC20) and
+        // forward residual ETH to the zero address via selfdestruct. Although
+        // signers commit to `to` via the digest, zero is almost always an
+        // off-chain SDK bug rather than an intentional burn — fail loudly here
+        // instead of silently destroying value.
+        if (to == address(0)) revert BadTo();
         if (EXPIRES_AT != 0 && block.timestamp > EXPIRES_AT) revert Expired();
         if (sigs.length != THRESHOLD) revert BadThreshold();
         if (proofs.length != THRESHOLD) revert ProofLengthMismatch();
