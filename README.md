@@ -123,7 +123,6 @@ puremultisig/
 │   └── DeployCore.s.sol
 ├── .github/workflows/ci.yml
 ├── foundry.toml
-├── remappings.txt
 ├── CLAUDE.md                     Development guide
 ├── LICENSE                       0BSD
 └── README.md
@@ -133,17 +132,29 @@ puremultisig/
 
 1. [`docs/multisig-discussion.md`](docs/multisig-discussion.md) — the question and four alternatives considered.
 2. [`spec/v1.md`](spec/v1.md) — the v1 ephemeral answer (decisions only).
-3. [`docs/handoff-notes.md`](docs/handoff-notes.md) — why that answer (rationales).
-4. [`docs/extension-insights.md`](docs/extension-insights.md) — what can be composed on top.
-5. `src/vaults/ephemeral/` + `extensions/` — the answer in code.
+3. [`spec/v2.md`](spec/v2.md) — the v2 flex family (runtime destination).
+4. [`docs/handoff-notes.md`](docs/handoff-notes.md) — why that answer (rationales).
+5. [`docs/extension-insights.md`](docs/extension-insights.md) — what can be composed on top.
+6. `src/vaults/ephemeral/`, `src/vaults/flex/`, and `extensions/` — the answer in code.
 
 ## Build and test
 
+After a fresh clone:
+
 ```bash
-forge install foundry-rs/forge-std
+forge soldeer install
+```
+
+Normal development cycle:
+
+```bash
 forge build
 forge test -vvv
+forge fmt --check
 ```
+
+Dependencies are managed through Soldeer (`foundry.toml` + `soldeer.lock`) and
+installed into `dependencies/`. Remappings are kept in `foundry.toml`.
 
 ### Reproducible build verification (stage-0 note)
 
@@ -154,7 +165,11 @@ deployment preparation begin, a bytecode-hash check filtered on
 
 ## Invariants
 
-See [`spec/v1.md#2-invariants-i1i6`](spec/v1.md#2-invariants-i1i6). `test/Invariants.t.sol` enforces the opcode-level ones (I1, I2, I3, I5) via `vm.extcodehash` and static analysis. The process-level ones (I4, I6) are enforced by CI (reproducible build) and this repository's release policy.
+See [`spec/v1.md#2-invariants-i1i6`](spec/v1.md#2-invariants-i1i6).
+`test/core/Invariants.t.sol` currently enforces the static opcode-level
+`DELEGATECALL` absence check (I1) for the core v1 vault and bundler. Broader
+invariant coverage is intentionally Stage 0 scope and should be re-expanded
+before audit or deployment preparation.
 
 ## Contributing
 

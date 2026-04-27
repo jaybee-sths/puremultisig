@@ -1,6 +1,6 @@
 # PureMultisig — Interfaces Family Spec
 
-> 멀티시그 **가족(family)** 간 공통 계약을 정의한다. v1 (`src/EphemeralMultisigSpend`), v2 flex (향후 `families/flex/FlexibleMultisigSpend`), 그리고 이후 가족들이 공유하는 getter와 가족별 spend 시그니처를 분리 기록.
+> 멀티시그 **가족(family)** 간 공통 계약을 정의한다. v1 ephemeral (`src/vaults/ephemeral/EphemeralMultisigSpend.sol`), v2 flex (`src/vaults/flex/FlexibleMultisigSpend.sol`), 그리고 이후 가족들이 공유하는 getter와 가족별 spend 시그니처를 분리 기록.
 >
 > 본 spec은 `src/`의 v1 reference implementation과 **별개의 frozen 영역**으로 운영된다. 문서 자체는 `spec/v1.md`가 약속한 것들에 영향을 주지 않으며, v1 컨트랙트는 본 인터페이스를 **구조적으로 매칭**(is 선언 없이 시그니처로 호환)한다.
 
@@ -13,11 +13,11 @@
 
 ```
 PureMultisig 가족
-├── ephemeral  (v1)           — src/EphemeralMultisigSpend.sol
+├── ephemeral  (v1)           — src/vaults/ephemeral/EphemeralMultisigSpend.sol
 │   특징: TO가 immutable, deposit 시점에 destination 확정
 │   "sender-verifiable intent" 모델
 │
-├── flex       (v2, 미구현)     — families/flex/FlexibleMultisigSpend.sol
+├── flex       (v2)           — src/vaults/flex/FlexibleMultisigSpend.sol
 │   특징: TO가 spend 시점에 결정됨, custody 모델
 │   "Bitcoin P2SH에 가까운 flex-destination" 모델
 │
@@ -74,7 +74,7 @@ interface IEphemeralMultisigVault is IMultisigVaultCommon {
 }
 ```
 
-### 3.2 `IFlexMultisigVault` (v2, 가족 추가 시 구현)
+### 3.2 `IFlexMultisigVault` (v2)
 
 ```solidity
 interface IFlexMultisigVault is IMultisigVaultCommon {
